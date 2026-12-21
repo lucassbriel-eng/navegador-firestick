@@ -23,6 +23,14 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class BrowserTest {
+    @Test public void youtubeLoginDestination() {
+        android.content.Intent intent = MainActivity.youtubeBrowser("com.amazon.cloud9");
+        assertEquals("https://www.youtube.com/", intent.getDataString());
+        assertEquals("com.amazon.cloud9", intent.getPackage());
+        assertEquals(android.content.Intent.ACTION_VIEW, intent.getAction());
+        assertNull(MainActivity.youtubeBrowser(null).getPackage());
+    }
+
     @Test public void validatesHostsAndFiles() {
         assertTrue(MainActivity.googlePage("https://news.google.com/"));
         assertTrue(MainActivity.googlePage("https://www.google.com.br/search"));

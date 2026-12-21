@@ -4,11 +4,11 @@ android {
     namespace 'br.navegador'
     compileSdk 34
     defaultConfig {
-        applicationId 'br.navegador.edicao21'
+        applicationId 'br.navegador.edicao211'
         minSdk 24
         targetSdk 34
-        versionCode 21
-        versionName '2.1'
+        versionCode 211
+        versionName '2.1.1'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/filters'))
@@ -26,6 +26,6 @@ def filters = tasks.register('originalFilters', Sync) {
 preBuild.dependsOn filters
 dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1.1'
     androidTestImplementation 'androidx.test:core:1.6.1'
 }

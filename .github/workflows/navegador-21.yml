@@ -1,4 +1,4 @@
-name: Navegador Fire Stick 2.1
+name: Navegador Fire Stick 2.1.1
 on:
   push:
     paths:
@@ -27,23 +27,23 @@ jobs:
           set -eu
           cd navegador-2.1
           gradle --no-daemon assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../Navegador-2.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Navegador-2.1.1.apk
           cd ..
           for asset in lista.txt bloqueados.txt protecao.js; do
             unzip -p "navegador-firestick (4).zip" "app/src/main/assets/$asset" > /tmp/before
-            unzip -p Navegador-2.1.apk "assets/$asset" > /tmp/after
+            unzip -p Navegador-2.1.1.apk "assets/$asset" > /tmp/after
             cmp /tmp/before /tmp/after
           done
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" verify --verbose Navegador-2.1.apk
-          "$tools/aapt" dump badging Navegador-2.1.apk | head -2
-          sha256sum Navegador-2.1.apk > SHA256SUMS.txt
+          "$tools/apksigner" verify --verbose Navegador-2.1.1.apk
+          "$tools/aapt" dump badging Navegador-2.1.1.apk | head -2
+          sha256sum Navegador-2.1.1.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: navegador-21
           path: |
-            Navegador-2.1.apk
+            Navegador-2.1.1.apk
             SHA256SUMS.txt
           if-no-files-found: error
   emulator:
@@ -97,16 +97,16 @@ jobs:
           adb shell wm density 213
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell am start -W -n br.navegador.edicao21/br.navegador.MainActivity
+          adb shell am start -W -n br.navegador.edicao211/br.navegador.MainActivity
           sleep 4
           # Only the bundled, offline home screen on a fresh emulator.
           adb exec-out screencap -p > /tmp/initial.png
-          adb shell am force-stop br.navegador.edicao21
+          adb shell am force-stop br.navegador.edicao211
           if command -v convert >/dev/null; then
             convert /tmp/initial.png -resize 800x450 -quality 82 /tmp/initial.jpg
             base64 -w 6000 /tmp/initial.jpg | sed 's/^/HOME_CHECK=/'
           fi
-          adb shell am instrument -w br.navegador.edicao21.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/result.txt
+          adb shell am instrument -w br.navegador.edicao211.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/result.txt
           grep -E '^OK \([3-9] tests\)' /tmp/result.txt
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-navegador-21]')
@@ -123,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check SHA256SUMS.txt
-          gh release create navegador-v2.1 Navegador-2.1.apk SHA256SUMS.txt \
+          gh release create navegador-v2.1.1 Navegador-2.1.1.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Navegador 2.1 para Fire Stick" \
-            --notes "Versão de teste com instalação independente, início renovado, downloads com confirmação e abertura de cartões de notícias do Google na própria aba. A edição anterior continua disponível."
+            --title "Navegador 2.1.1 para Fire Stick" \
+            --notes "No atalho YouTube, escolha entrar pelo Silk ou assistir aqui sem conta. A sessão fica no navegador externo. Instalação independente."

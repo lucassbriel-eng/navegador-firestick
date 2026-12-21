@@ -82,6 +82,10 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
+                if (home() && r.isForMainFrame() && "app://youtube".equals(u.toString())) {
+                    youtubeOptions();
+                    return true;
+                }
                 if ("app".equals(u.getScheme())) {
                     if ("golpe".equals(u.getHost())) {
                         toast("Falsa confirmação de robô bloqueada");
@@ -260,6 +264,31 @@ public class MainActivity extends Activity {
         String h = Uri.parse(url).getHost();
         if (h != null) livres.add(h.toLowerCase(Locale.ROOT));
         go(url);
+    }
+
+    static android.content.Intent youtubeBrowser(String pkg) {
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                Uri.parse("https://www.youtube.com/"));
+        intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+        if (pkg != null) intent.setPackage(pkg);
+        return intent;
+    }
+
+    void youtubeOptions() {
+        new AlertDialog.Builder(this).setTitle("YouTube")
+            .setItems(new String[]{"Entrar ou assistir com sua conta no Silk", "Assistir aqui sem entrar"},
+                (dialog, index) -> {
+                    if (index == 1) { go("https://www.youtube.com/"); return; }
+                    for (String pkg : new String[]{"com.amazon.cloud9", "com.android.chrome", null}) {
+                        try {
+                            startActivity(youtubeBrowser(pkg));
+                            return;
+                        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                            // Try the next installed handler.
+                        }
+                    }
+                    toast("Instale o Amazon Silk para entrar no YouTube");
+                }).show();
     }
 
     void ask() {
