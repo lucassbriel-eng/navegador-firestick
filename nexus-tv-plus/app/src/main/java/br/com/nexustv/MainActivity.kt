@@ -1,0 +1,220 @@
+package br.com.nexustv
+
+import android.content.ActivityNotFoundException
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+private val Ink = Color(0xFF080E19)
+private val Panel = Color(0xFF18263D)
+private val Mint = Color(0xFF51EAD5)
+private val Soft = Color(0xFFB6C7DD)
+private val demo = Station("Teste local", "asset:///teste.mp4")
+private enum class Page(val label: String) {
+    HOME("Início"), LIST("Minha lista"), SAVED("Favoritos"), IMPORT("Importar")
+}
+
+class MainActivity : ComponentActivity() {
+    private val model by viewModels<LibraryModel>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Ink, surface = Panel)) {
+                Surface(Modifier.fillMaxSize(), color = Ink) { Nexus(model) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Action(label: String, modifier: Modifier = Modifier, selected: Boolean = false,
+                   enabled: Boolean = true, onClick: () -> Unit) {
+    var focus by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+    Button(
+        onClick = onClick, enabled = enabled, shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected || focus) Mint else Panel,
+            contentColor = if (selected || focus) Ink else Color.White
+        ),
+        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 10.dp),
+        modifier = modifier.onFocusChanged { focus = it.isFocused }
+            .border(2.dp, if (focus) Color.White else Color.Transparent, shape)
+    ) {
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun Nexus(model: LibraryModel) {
+    val state by model.state.collectAsStateWithLifecycle()
+    var page by rememberSaveable { mutableStateOf(Page.HOME) }
+    var playing by remember { mutableStateOf<Station?>(null) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val scroll = rememberLazyListState()
+    val homeFocus = remember { FocusRequester() }
+    val library = state.library
+    val visible = remember(library, page, search) {
+        library.stations.filter {
+            (page != Page.SAVED || it.url in library.favorites) &&
+                (page == Page.HOME || it.title.contains(search, true) || it.group.contains(search, true))
+        }.let { if (page == Page.HOME) it.take(6) else it }
+    }
+    val now = playing
+    if (now != null) {
+        Video(now) { playing = null }
+        return
+    }
+    BackHandler(page != Page.HOME) { page = Page.HOME }
+    LaunchedEffect(page) {
+        scroll.scrollToItem(0)
+        homeFocus.requestFocus()
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        val wide = maxWidth >= 640.dp
+        Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 32.dp else 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                if (wide) Text("NEXUS TV+", color = Mint, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(end = 16.dp))
+                Page.entries.forEach { target ->
+                    val current = target == page
+                    Action(target.label, if (current) Modifier.focusRequester(homeFocus) else Modifier, current) {
+                        search = ""
+                        page = target
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            LazyColumn(Modifier.weight(1f), state = scroll, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (state.message.isNotBlank()) item { Text(state.message, color = Soft) }
+                if (state.locked) item { Action("Tentar abrir novamente") { model.reload() } }
+                if (page == Page.HOME) {
+                    item {
+                        Column(Modifier.fillMaxWidth().background(
+                            Brush.linearGradient(listOf(Color(0xFF173B54), Color(0xFF10203B))),
+                            RoundedCornerShape(22.dp)).padding(if (wide) 28.dp else 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(if (wide) "PLAYER INTERNO" else "NEXUS TV+", color = Mint,
+                                letterSpacing = 2.sp, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Teste de imagem e som", fontSize = if (wide) 32.sp else 25.sp,
+                                fontWeight = FontWeight.Bold, lineHeight = 36.sp)
+                            Text("12 segundos  •  Vídeo local  •  Sem internet", color = Soft)
+                            Action("Reproduzir teste", selected = true) { playing = demo }
+                        }
+                    }
+                }
+                if (page == Page.IMPORT) {
+                    item { ImportPanel(model, state) }
+                } else {
+                    item {
+                        Text(if (page == Page.SAVED) "Favoritos" else "Minha lista", fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold)
+                    }
+                    if (page != Page.HOME && library.stations.isNotEmpty()) item {
+                        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),
+                            singleLine = true, label = { Text("Buscar por nome ou grupo") })
+                    }
+                    if (visible.isEmpty() && !state.busy && !state.locked) item {
+                        when {
+                            library.stations.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Adicione uma lista M3U ou um endereço HTTPS para assistir.", color = Soft)
+                                Action("Importar lista") { page = Page.IMPORT }
+                            }
+                            search.isNotBlank() -> Text("Nenhum resultado para a busca.", color = Soft)
+                            else -> Text("Use a estrela ao lado de um item para adicioná-lo aqui.", color = Soft)
+                        }
+                    }
+                    items(visible) { station ->
+                        val saved = station.url in library.favorites
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val name = listOf(station.group, station.title).filter(String::isNotBlank).joinToString("  /  ")
+                            Action(name, Modifier.weight(1f)) { playing = station }
+                            Action(if (saved) "★" else "☆", selected = saved, enabled = !state.busy) {
+                                model.toggle(station)
+                            }
+                        }
+                    }
+                    if (page == Page.HOME && library.stations.size > 6) item {
+                        Action("Ver lista completa") { page = Page.LIST }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportPanel(model: LibraryModel, state: LibraryState) {
+    var raw by remember { mutableStateOf("") }
+    var pickerError by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) model.importList(uri = it)
+    }
+    val allowed = !state.busy && !state.locked
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Importar neste dispositivo", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Use apenas conteúdo que você pode acessar. A lista fica neste aparelho. A reprodução se conecta ao provedor.", color = Soft)
+        Text("Arquivo M3U em UTF-8 de até 1 MiB ou texto com endereços HTTPS de mídia. Até 2.000 itens. Entradas incompatíveis serão ignoradas.")
+        Action("Escolher arquivo M3U", enabled = allowed) {
+            try { picker.launch(arrayOf("*/*")) }
+            catch (_: ActivityNotFoundException) { pickerError = true }
+        }
+        if (pickerError) Text("Sem seletor de arquivos neste aparelho. Cole o conteúdo abaixo.")
+        OutlinedTextField(raw, { if (it.length <= Playlist.MAX_BYTES) raw = it },
+            Modifier.fillMaxWidth(), label = { Text("Endereço HTTPS ou texto M3U") },
+            visualTransformation = PasswordVisualTransformation(), maxLines = 4,
+            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password))
+        Action("Adicionar à lista", selected = true, enabled = allowed && raw.isNotBlank()) {
+            model.importList(raw)
+            raw = ""
+        }
+        if (state.locked || state.library.stations.isNotEmpty()) {
+            Action("Apagar lista e favoritos", enabled = !state.busy) { confirm = true }
+        }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Apagar dados locais?") },
+        text = { Text("Todos os itens e favoritos serão removidos. Essa ação não pode ser desfeita.") },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { confirm = false; model.clear() }) { Text("Apagar") } }
+    )
+}

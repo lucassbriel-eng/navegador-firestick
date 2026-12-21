@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+.idea/
+local.properties
+**/build/
+*.apk
+*.jks
+*.keystore
+*.m3u
+*.m3u8
+*.xmltv
+.env
