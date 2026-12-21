@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NexusTVPlus"
+rootProject.name = "TVAberta"
 include(":app")

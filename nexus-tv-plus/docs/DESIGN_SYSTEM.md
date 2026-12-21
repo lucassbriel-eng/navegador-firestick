@@ -1,7 +1,7 @@
-# Guia de TV e toque
+# TV Aberta
 
-A interface Live usa fundo #090D17, faixas #192234, texto secundário #A4B2CA e foco verde #69F0C3. As linhas têm número, título, origem e estrela. Uma marca de três barras identifica o canal em exibição. A seleção pelo controle remoto tem contorno destacado.
+A marca usa uma tela vermelha e um triângulo branco. O guia combina vinho escuro, texto branco, rosa para a aba ativa e fundo branco no item em foco. O cabeçalho reúne marca, busca, relógio e as opções TV, Favoritos, Buscar e Listas.
 
-Em modo paisagem a partir de 620 dp de largura, o guia usa duas colunas. O painel da esquerda ocupa até 39% da largura com limite de 470 dp. O vídeo fica à direita. Em retrato, a prévia passa para cima da lista. O painel de vídeo preserva a proporção original. Em tela cheia os comandos são temporários e podem ser exibidos novamente.
+Em paisagem a partir de 580 dp, a lista ocupa cerca de um terço da área disponível. Cada canal tem um símbolo com iniciais, número, título e estrela. A prévia à direita preserva a proporção do vídeo e inclui uma faixa com o nome e o estado do sinal. Em retrato a prévia passa para cima. O app não simula horários ou nomes de programas.
 
-Verificar nomes longos, áreas seguras, foco, teclado, rotação com vídeo ativo, escala de fonte e acessibilidade no aparelho de destino. A grade mostra canais e origens. Ainda não existe programação por horário.
+No guia, o primeiro OK abre a prévia e outro OK amplia a imagem. Em tela cheia, OK retorna à lista e as setas verticais trocam de canal. Os atalhos de busca por rede desaparecem quando a rede ganha um canal no guia.

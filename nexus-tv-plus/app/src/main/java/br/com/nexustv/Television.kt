@@ -116,9 +116,25 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         else if (pos >= visible.size + start) missing.getOrNull(pos - visible.size - start)?.let { searchNetwork(it) }
         else visible.getOrNull(pos - start)?.let { preview(it) }
     }
-    fun key(e: K): Boolean {
+    var cancelSelected by remember { mutableStateOf(false) }
+    fun confirmScan() {
+        val quick=ask ?: return
+        if (!state.busy && !state.locked) { ask=null;scan=quick }
+    }
+    fun remote(e: K): Boolean {
         val down = e.action == K.ACTION_DOWN
         val code = e.keyCode
+        if (ask != null) {
+            when(code) {
+                K.KEYCODE_DPAD_LEFT, K.KEYCODE_DPAD_UP -> if(down) cancelSelected=false
+                K.KEYCODE_DPAD_RIGHT, K.KEYCODE_DPAD_DOWN -> if(down) cancelSelected=true
+                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(down && e.repeatCount==0) {
+                    if(cancelSelected) ask=null else confirmScan()
+                }
+                else -> return false
+            }
+            return true
+        }
         if (code == K.KEYCODE_CHANNEL_UP || code == K.KEYCODE_CHANNEL_DOWN) {
             if (down) step(if (code == K.KEYCODE_CHANNEL_UP) 1 else -1)
             return true
@@ -172,8 +188,8 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
         return true
     }
-    val keyHandler by rememberUpdatedState<(K) -> Boolean> { key(it) }
-    val blocked = scan != null || settings || demoMode || find || ask != null
+    val keyHandler by rememberUpdatedState<(K) -> Boolean> { remote(it) }
+    val blocked = scan != null || settings || demoMode || find
     DisposableEffect(blocked, activity) {
         if (!blocked) activity.routeKey = { keyHandler(it) }
         onDispose { activity.routeKey = null }
@@ -229,16 +245,27 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     }
     if (ask != null) {
         val quick = ask == true
-        AlertDialog(
-            onDismissRequest = { ask = null },
-            title = { Text(target ?: if (quick) "Globo, SBT e Record" else "Buscar todos os canais") },
-            text = { Text("O app consulta três listas do GitHub e testa vídeos pela sua conexão. Use apenas sinais que você pode acessar. " +
-                if (target != null) "A busca atualiza apenas essa rede se encontrar vídeo."
-                else if (quick) "A busca substitui os sinais dessas três redes pelo primeiro vídeo disponível de cada uma. A disponibilidade varia por região."
-                else "Cada novo resultado substitui o lote anterior de sintonia. Suas importações manuais são mantidas.") },
-            confirmButton = { Button(enabled = !state.busy && !state.locked, onClick = { ask = null; scan = quick }) { Text("Sintonizar") } },
-            dismissButton = { TextButton(onClick = { ask = null }) { Text("Cancelar") } }
-        )
+        BackHandler { ask = null }
+        LaunchedEffect(Unit) { cancelSelected=false }
+        Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+            Atmosphere()
+            Column(Modifier.widthIn(max=550.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(18.dp).background(Night.copy(alpha=.82f),RoundedCornerShape(14.dp)).padding(20.dp),
+                verticalArrangement=Arrangement.spacedBy(13.dp)) {
+                Text("TV Aberta",color=Sea,fontWeight=FontWeight.Bold)
+                Text(target ?: if(quick) "Globo, SBT e Record" else "Buscar todos os canais",
+                    fontSize=24.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                Text("O app consulta três listas do GitHub e testa vídeos pela sua conexão. Use apenas sinais que você pode acessar.",color=Fog)
+                Text(if(target!=null) "A busca atualiza apenas essa rede se encontrar vídeo."
+                    else if(quick) "Se encontrar vídeo, a busca substitui os sinais anteriores das três redes."
+                    else "Se encontrar vídeo, a busca substitui a sintonia anterior. Suas importações manuais são mantidas.",color=Fog)
+                Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                    Action("Sintonizar",selected=!cancelSelected,enabled=!state.busy && !state.locked) { confirmScan() }
+                    Action("Cancelar",selected=cancelSelected) { ask=null }
+                }
+            }
+        }
+        return
     }
     if (find) AlertDialog(onDismissRequest = { find = false },
         title = { Text("Buscar na grade") },
@@ -258,7 +285,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         val pad = if(wide) 24.dp else 13.dp
         val gap = if(wide) 20.dp else 10.dp
         val top = if(maxHeight < 400.dp) 80.dp else 101.dp
-        val bottom = if(wide) 19.dp else 0.dp
+        val bottom = if(wide) 24.dp else 0.dp
         val side = if(wide) (maxWidth * .335f).coerceIn(214.dp,500.dp) else maxWidth-pad*2
         val left = if(wide) side+pad+gap else pad
         val previewWidth = maxWidth-left-pad
@@ -294,7 +321,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                     }
                 }
                 if(wide && this@BoxWithConstraints.maxHeight > 385.dp) {
-                    Text("MENU  Buscar     OK  Assistir     →  Favoritar",color=Color.White,fontSize=12.sp,
+                    Text("MENU  Buscar     OK  Prévia     →  Favoritar",color=Color.White,fontSize=12.sp,
                         maxLines=1,modifier=Modifier.padding(vertical=6.dp))
                 }
             }

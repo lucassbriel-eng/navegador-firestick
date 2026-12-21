@@ -15,12 +15,15 @@ print(rows[:27])
 assert any(sys.argv[1] in text for text, bounds in rows), sys.argv[1]
 PY
 }
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell wm dismiss-keyguard
 adb shell wm size 1280x720
 adb shell wm density 213
 adb shell am start -W -n br.com.tvaberta.guia/br.com.nexustv.MainActivity
 sleep 3
 check_screen 'Sintonizar canais'
-adb shell input keyevent KEYCODE_DPAD_CENTER
+if grep -Eq "Band Minas|Rede Minas" /tmp/guide.xml; then exit 1; fi
+adb shell input dpad keyevent 23
 sleep 1
 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
 check_screen 'Cancelar'
@@ -30,9 +33,11 @@ adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
 check_screen '★'
 adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT
 sleep 1
-adb shell input keyevent KEYCODE_DPAD_CENTER
+adb shell input dpad keyevent 23
 check_screen 'TV Cultura'
+if grep -q "Sintonizar canais" /tmp/guide.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 adb shell wm size 720x1280
 adb shell wm density 320
 check_screen 'Sintonizar canais'
+if grep -Eq "Band Minas|Rede Minas" /tmp/guide.xml; then exit 1; fi

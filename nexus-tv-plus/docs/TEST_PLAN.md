@@ -19,13 +19,13 @@ Registrar modelo, sistema, versão do app, tipo de mídia e resultado. Usar dado
 
 ## TV aberta
 
-TuningTest acrescenta cinco testes de seleção por identificador, restrições de URL, deduplicação, preservação de importações e favoritos e navegação dos players oficiais.
+TuningTest acrescenta sete testes de seleção por identificador, restrições de URL, deduplicação, preservação de importações e favoritos e navegação do player oficial, cobertura das três redes e exclusão de afiliadas.
 
 - Abrir cada player pelo direcional, iniciar vídeo, entrar em tela cheia, voltar e garantir que o áudio pare.
 - Cancelar uma busca, repetir sem rede e confirmar que as importações anteriores permanecem.
 - Em rede funcional, conferir que o player exibe a prévia sem som e que a lista final exclui tentativas sem vídeo. Abrir um resultado com áudio.
 - Confirmar que salvar uma busca parcial atualiza somente itens sintonizados. Reabrir após atualizar uma instalação que não continha o campo tuned.
 
-## Guia 0.3
+## Guia 0.4
 
 LineupTest verifica prioridade de fontes nativas e retorno circular pelos canais, alternância entre redes e exclusão de identificadores fora da seleção. A automação de navegação em emulador verifica a tela inicial em duas orientações, abertura e cancelamento da sintonia e favoritos via direcional. O teste em Fire TV deve cobrir o tempo até a troca de canal em rede real e o retorno ao vídeo após abrir o guia.
