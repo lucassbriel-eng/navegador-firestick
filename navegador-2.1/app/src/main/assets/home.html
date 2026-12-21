@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100vh;overflow:hidden;background:radial-gradient(circle at 50% 0,#1d4d86,#081526 75%);color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh}
+header,#g{width:127.5vh}
+header{display:flex;align-items:flex-end;justify-content:space-between}
+#h{font-size:19vh;font-weight:200;line-height:.85;font-variant-numeric:tabular-nums}
+#d{font-size:3.6vh;text-align:right}
+#g{display:grid;grid-template-columns:repeat(4,30vh);gap:2.5vh}
+a{height:30vh;padding:2.5vh;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-decoration:none;font-size:3.8vh;border:.6vh solid transparent;border-radius:3vh;box-shadow:inset 0 9vh 9vh -5vh #fff4,0 1.5vh 3vh #0007;transition:transform .15s}
+a b{font-size:10vh}
+a:focus{outline:0;border-color:#fff;transform:scale(1.09)}
+p{font-size:2.6vh;opacity:.7}
+</style>
+<header><div id="h"></div><div id="d"></div></header><div id="g"></div>
+<p>Botão ☰ libera um redirecionamento bloqueado ou volta ao início<span id="q"></span></p>
+<script>
+// Para trocar os atalhos, edite esta lista: nome, endereço, cor, símbolo
+const S=[["Pesquisar","app://buscar","#b98500","⌕"],["Google","https://www.google.com","#2f6fdb","G"],["YouTube","https://www.youtube.com","#d7263d","▶"],["Twitch","https://www.twitch.tv","#7b3fe4","T"],["g1","https://g1.globo.com","#a8140a","g1"],["ge","https://ge.globo.com","#067a3f","ge"],["UOL","https://www.uol.com.br","#d96c00","U"],["Wikipédia","https://pt.wikipedia.org","#56667a","W"]];
+g.innerHTML=S.map(([n,u,c,i])=>`<a href="${u}" style="background:${c}"><b>${i}</b>${n}</a>`).join('');
+const a=g.children;let f=0;a[0].focus();
+function mv(x){if(a[f+x])f+=x;a[f].focus()}
+function st(v){q.textContent=' · '+v+' bloqueios nesta sessão'}
+function ok(){a[f].click()}
+function t(){const n=new Date();h.textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});d.textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
+t();setInterval(t,1000);
+</script>
