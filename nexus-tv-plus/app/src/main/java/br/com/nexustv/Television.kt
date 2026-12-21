@@ -267,7 +267,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                                 color = Fog, modifier = Modifier.padding(vertical = 16.dp))
                         }
                     }
-                    if (maxHeight > 380.dp) Text(if (wide) "↑ ↓  Navegar      OK  Assistir      →  Favoritar"
+                    if (this@BoxWithConstraints.maxHeight > 380.dp) Text(if (wide) "↑ ↓  Navegar      OK  Assistir      →  Favoritar"
                         else "Toque no canal para assistir", color = Fog, fontSize = 12.sp,
                         modifier = Modifier.padding(vertical = 12.dp))
                 }

@@ -10,11 +10,11 @@ A tela inicial abre os players nas páginas das emissoras. Não extrai nem redis
 
 ## Sintonia local opcional
 
-A busca importa no aparelho uma [revisão da lista brasileira do iptv-org](https://github.com/iptv-org/iptv/blob/577790691b369b4393dd25ca5e2422f5005d6a0d/streams/br.m3u). A revisão fixa evita mudanças silenciosas nos destinos. A lista de identificadores em TuningCatalog.kt limita os candidatos a canais abertos de programação geral, cultura e emissoras regionais. Canais dedicados a religião, política e TV paga estão fora da seleção. O filtro é por emissora e não classifica programas individuais.
+A busca combina [CatTV](https://github.com/SamuelSantos-R/cattv-playlist/blob/9a46d0fbb047adcbb1726fd6d2323388551464c6/playlist/br.m3u) e [iptv-org](https://github.com/iptv-org/iptv/blob/577790691b369b4393dd25ca5e2422f5005d6a0d/streams/br.m3u) com revisões fixas. As duas listas compartilham origens. O app remove URLs repetidas por identificador e aceita a resposta de um índice se o outro falhar. Plugins do Kodi ficam de fora. A inclusão na lista não comprova autorização ou disponibilidade.
 
-O app tenta até três endereços HLS HTTPS por identificador. Cada tentativa tem até 10,5 segundos para apresentar um quadro de vídeo ao vivo com dimensões válidas e avançar pelo menos 1,5 segundo. O primeiro resultado aceito por identificador entra na sintonia. Não há garantia de continuidade, de áudio ou de correspondência entre o conteúdo e o nome informado pela lista.
+O filtro usa uma seleção explícita de identificadores de TV aberta. Na busca rápida, alterna Globo, SBT e Record, incluindo afiliadas, até obter um sinal reproduzível por rede ou esgotar as opções. A busca completa testa os identificadores separadamente. Cada identificador admite até cinco endereços HLS HTTPS. O tempo máximo é de 10,5 segundos por tentativa. É necessário renderizar um quadro, reconhecer vídeo ao vivo e avançar por 1,5 segundo. Não há garantia de continuidade, de áudio ou de correspondência entre o conteúdo e o nome informado pela lista.
 
-Uma nova busca com resultados substitui somente o lote sintonizado, inclusive ao salvar parcialmente. Uma busca vazia, interrompida ou cancelada conserva o estado anterior. O comando de exclusão em Importar apaga toda a biblioteca local. A busca não incorpora os endereços ao APK.
+Uma sintonia rápida atualiza apenas os nomes encontrados. A sintonia completa com resultados substitui o lote anterior, inclusive ao salvar parcialmente. Uma busca vazia ou cancelada conserva a biblioteca. O aplicativo mantém as importações manuais separadas dos resultados. A guia dá prioridade ao sinal nativo em caso de nomes iguais.
 
 ## Protocolo proposto
 

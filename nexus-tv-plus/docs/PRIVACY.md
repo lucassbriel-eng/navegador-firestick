@@ -13,3 +13,5 @@ Antes de ativar clima, notícias, metadados, diagnóstico exportável ou telemet
 Abrir uma emissora carrega seu player em WebView. A emissora e seus fornecedores podem processar cookies, dados de conexão e armazenamento do navegador. Não há ponte JavaScript com a biblioteca. A exclusão da lista não limpa os dados dos sites.
 
 Mediante confirmação, a busca acessa o GitHub e provedores de transmissão para testar a reprodução no dispositivo. Isso consome internet e expõe o IP da conexão a esses serviços. Não envia aos provedores o conteúdo das listas locais. Os endereços aprovados pelo teste permanecem na biblioteca criptografada.
+
+A edição Live também consulta o índice CatTV no GitHub. A preferência de favoritos dos players web contém apenas URLs oficiais fixas. Os favoritos da biblioteca particular permanecem no arquivo protegido. Cada edição do app possui armazenamento próprio.

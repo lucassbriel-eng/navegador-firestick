@@ -116,7 +116,7 @@ fun Welcome(tune: () -> Unit) {
                 fontWeight = FontWeight.Bold)
             Text("Globo, SBT\ne Record", color = White, fontWeight = FontWeight.ExtraBold,
                 fontSize = if (big) 36.sp else 23.sp, lineHeight = if (big) 39.sp else 26.sp)
-            if (maxHeight >= 165.dp) Text("Buscar sinais disponíveis", color = White, fontSize = 14.sp)
+            if (this@BoxWithConstraints.maxHeight >= 165.dp) Text("Buscar sinais disponíveis", color = White, fontSize = 14.sp)
         }
     }
 }
