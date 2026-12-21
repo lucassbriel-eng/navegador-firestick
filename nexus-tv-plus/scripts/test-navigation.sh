@@ -1,55 +1,72 @@
 #!/usr/bin/env bash
-# Use only on the disposable emulator provisioned by the navigation job.
 set -eu
-case "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" in 1) ;; *) exit 1 ;; esac
-check_screen() {
-    sleep 3
+test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+app=br.com.tvaberta.familia
+function launchGuide(){
+    adb shell am start -W -n "$app/br.com.nexustv.MainActivity"
+}
+function readScreen(){
+    sleep 1
     adb shell rm -f /sdcard/guide.xml
     adb shell uiautomator dump /sdcard/guide.xml
-    adb exec-out cat /sdcard/guide.xml > /tmp/guide.xml
-    python3 - "$1" <<'PY'
-import sys
-from xml.etree import ElementTree as ET
-rows = [(e.get("text"), e.get("bounds")) for e in ET.parse('/tmp/guide.xml').iter('node') if e.get("text")]
-print(rows[:27])
-assert any(sys.argv[1] in text for text, bounds in rows), sys.argv[1]
+    adb exec-out cat /sdcard/guide.xml >/tmp/tv.xml
+    python3 - <<'PY'
+import xml.etree.ElementTree as X
+print([n.get('text') for n in X.parse('/tmp/tv.xml').iter('node') if n.get('text')][:42])
 PY
+}
+function waitForLabel(){
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        readScreen
+        if grep -q "$1" /tmp/tv.xml; then return 0; fi
+    done
+    return 1
+}
+function shot(){
+    adb exec-out screencap -p >/tmp/tv.png
+    java -Djava.awt.headless=true scripts/Shot.java /tmp/tv.png "$1"
 }
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm dismiss-keyguard
 adb shell wm size 1280x720
 adb shell wm density 213
-adb shell am start -W -n br.com.tvaberta.guia/br.com.nexustv.MainActivity
-sleep 3
-check_screen 'Sintonizar canais'
-if grep -Eq "Band Minas|Rede Minas" /tmp/guide.xml; then exit 1; fi
+launchGuide
+sleep 5
+waitForLabel 'TV Cultura'
+shot TV
+grep -q 'TV Globo' /tmp/tv.xml
+if grep -Eqi 'Sintonizar canais|Buscar Globo|Rede Minas|Band Minas' /tmp/tv.xml; then exit 1; fi
+adb shell input keyevent KEYCODE_DPAD_DOWN
+sleep 1
+adb shell input keyevent KEYCODE_DPAD_RIGHT
+waitForLabel '★'
 adb shell input keyevent KEYCODE_DPAD_CENTER
-sleep 1
-adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
-check_screen 'Cancelar'
+readScreen
+if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
-sleep 1
-adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
-check_screen '★'
-adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT
-sleep 1
-adb shell input keyevent KEYCODE_DPAD_CENTER
-check_screen 'TV Cultura'
-if grep -q "Sintonizar canais" /tmp/guide.xml; then exit 1; fi
+waitForLabel 'Lista de canais'
+adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+waitForLabel 'Favoritos'
+grep -q 'SBT' /tmp/tv.xml
 adb shell input keyevent KEYCODE_BACK
+adb shell am force-stop "$app"
 adb shell wm size 720x1280
 adb shell wm density 320
-check_screen 'Sintonizar canais'
-if grep -Eq "Band Minas|Rede Minas" /tmp/guide.xml; then exit 1; fi
-# Use the actual touch target on the portrait layout.
+launchGuide
+sleep 2
+waitForLabel 'Lista de canais'
+grep -q '★' /tmp/tv.xml
+shot PHONE
 point=$(python3 - <<'PY'
-import re
-from xml.etree import ElementTree as ET
-label = next(e for e in ET.parse('/tmp/guide.xml').iter('node') if e.get('text') == 'Sintonizar canais')
-l,t,r,b = map(int,re.findall(r'\d+',label.get('bounds')))
-assert r > l and b > t
+import re,xml.etree.ElementTree as X
+n=next(e for e in X.parse('/tmp/tv.xml').iter('node') if e.get('text')=='Tela cheia')
+l,t,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
+assert r>l and b>t
 print((l+r)//2,(t+b)//2)
 PY
 )
 adb shell input tap $point
-check_screen 'Cancelar'
+readScreen
+if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
+adb shell input keyevent KEYCODE_BACK
+waitForLabel 'Lista de canais'

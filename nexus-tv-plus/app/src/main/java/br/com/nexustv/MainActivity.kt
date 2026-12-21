@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val Ink = Color(0xFF210712)
-private val Panel = Color(0xFF572035)
-private val Mint = Color(0xFFFF9BA5)
+private val Ink = Color(0xFF49010A)
+private val Panel = Color(0xFF810711)
+private val Mint = Color(0xFFFFE4B9)
 private val Soft = Color(0xFFEBCDD4)
 val demo = Station("Teste local", "asset:///teste.mp4")
 class MainActivity : ComponentActivity() {

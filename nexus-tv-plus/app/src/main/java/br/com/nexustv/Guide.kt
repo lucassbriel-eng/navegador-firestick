@@ -21,174 +21,222 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
-val Sea = Color(0xFFFF9DA8)
-val Night = Color(0xFF210712)
-val Fog = Color(0xFFE9CCD3)
-val Rail = Color(0xFF5A182C)
+
+val Sea = Color(0xFFFFDC99)
+val Night = Color(0xFF6C000B)
+val Fog = Color(0xFFFFE7DE)
+val Rail = Color(0xFF9B0310)
+val Paper = Color(0xFFFFFAF0)
 private val White = Color.White
+val PanelRed = Color(0xAA780008)
+val tabs = listOf("TV","FAVORITOS","REGIONAIS","CULTURA","BUSCAR","AJUSTES")
 
 @Composable
 fun Atmosphere() {
     Canvas(Modifier.fillMaxSize()) {
         val w=size.width
         val h=size.height
-        drawRect(Brush.linearGradient(listOf(Color(0xFF6C182A), Color(0xFF4D1124), Night)))
-        drawRect(Brush.radialGradient(listOf(Color(0x9BE53B48),Color.Transparent), Offset(w*.16f,h*.32f),w*.54f))
-        drawRect(Brush.radialGradient(listOf(Color(0x654C274B),Color.Transparent),Offset(w,h*.12f),w*.5f))
-        for (i in 0..7) {
-            drawPath(Path().apply {
-                moveTo(-.1f*w,h*(.75f+i*.03f))
-                cubicTo(w*.35f,h*(1.27f-i*.035f),w*.63f,h*(.63f+i*.04f),w*1.08f,.9f*h)
-            },Color(0x12FFADB2),style=Stroke(1.dp.toPx()))
-        }
+        drawRect(Brush.linearGradient(listOf(Color(0xFF760008),Color(0xFFBE0712),Color(0xFF82000B)),
+            start=Offset(w*.82f,0f),end=Offset(w*.42f,h*1.15f)))
+        drawRect(Brush.radialGradient(listOf(Color(0x70FD2923),Color.Transparent),Offset(.18f*w,h*.46f),w*.63f))
+        drawRect(Brush.verticalGradient(listOf(Color(0x550F0002),Color.Transparent),endY=h*.22f))
     }
 }
 
 @Composable
 private fun Clock() {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(15000); now = System.currentTimeMillis() } }
-    Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now)), color=White, fontSize=16.sp)
+    LaunchedEffect(Unit) { while(true) { delay(15000); now=System.currentTimeMillis() } }
+    Text(SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(now)),color=White,fontSize=18.sp,
+        fontWeight=FontWeight.SemiBold,maxLines=1)
 }
 
 @Composable
-fun PlayMark(sizeDp: Dp) {
-    Canvas(Modifier.width(sizeDp*1.42f).height(sizeDp)) {
-        val h=size.height
-        drawRoundRect(Color(0xFFFF4259),cornerRadius=androidx.compose.ui.geometry.CornerRadius(h*.22f))
+private fun TVIcon() {
+    Canvas(Modifier.size(30.dp,25.dp)) {
+        val w=size.width;val h=size.height
+        drawRoundRect(White,size=androidx.compose.ui.geometry.Size(w,h*.82f),
+            cornerRadius=androidx.compose.ui.geometry.CornerRadius(w*.16f))
         drawPath(Path().apply {
-            moveTo(.56f*h,.22f*h);lineTo(1.01f*h,.50f*h);lineTo(.56f*h,.78f*h); close()
-        },White)
+            moveTo(.4f*w,.2f*h);lineTo(.7f*w,.41f*h);lineTo(.4f*w,.62f*h);close()
+        },Rail)
+        drawLine(White,Offset(w*.28f,h*.96f),Offset(w*.72f,h*.96f),2.dp.toPx(),StrokeCap.Round)
     }
 }
 
 @Composable
-fun Masthead(wide: Boolean, pane: Int, focus: Int, height: Dp, select: (Int) -> Unit) {
-    val margin=if(wide) 25.dp else 14.dp
-    Column(Modifier.fillMaxWidth().height(height).padding(horizontal=margin)) {
-        Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment=Alignment.CenterVertically) {
-            PlayMark(21.dp)
-            Spacer(Modifier.width(9.dp))
-            Text("TV Aberta",color=White,fontSize=19.sp,fontWeight=FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x20FFFFFF)).clickable { select(2) },
+fun Header(wide:Boolean, top:Dp, sync:String, pane:Int, focus:Int, select:(Int)->Unit, expand:()->Unit) {
+    val pad=if(wide) 30.dp else 14.dp
+    Column(Modifier.fillMaxWidth().height(top)) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            Canvas(Modifier.fillMaxHeight().width(if(wide) 260.dp else 185.dp)) {
+                val w=size.width;val h=size.height
+                drawPath(Path().apply{
+                    moveTo(0f,0f);lineTo(w,0f);lineTo(w*.84f,h);lineTo(0f,h);close()
+                },Brush.linearGradient(listOf(Color(0x16FFFFFF),Color(0x38FFFFFF),Color(0x03FFFFFF))))
+            }
+            Row(Modifier.fillMaxSize().padding(horizontal=pad),verticalAlignment=Alignment.CenterVertically) {
+                TVIcon()
+                Spacer(Modifier.width(9.dp))
+                Text("TV Aberta",color=White,fontWeight=FontWeight.Bold,fontSize=if(wide) 21.sp else 17.sp)
+                Spacer(Modifier.weight(1f))
+                if(wide && sync.isNotEmpty()) {
+                    Text(sync,color=Fog,fontSize=13.sp,maxLines=1,modifier=Modifier.widthIn(max=180.dp))
+                    Spacer(Modifier.width(14.dp))
+                }
+                listOf("Buscar","Favoritos","Tela cheia").forEachIndexed { i,label ->
+                    if(wide || i==0) {
+                        Box(Modifier.size(39.dp).clip(CircleShape).clickable(onClickLabel=label) {
+                            when(i){0->select(4);1->select(1);else->expand()}
+                        },contentAlignment=Alignment.Center) {
+                            Canvas(Modifier.size(32.dp)) {
+                                val d=size.width
+                                val stroke=1.7.dp.toPx()
+                                drawCircle(Color(0x1CFFFFFF))
+                                fun pos(x:Float,y:Float)=Offset(x*d,y*d)
+                                when(i) {
+                                    0 -> {
+                                        drawCircle(White,d*.2f,pos(.45f,.45f),style=Stroke(stroke))
+                                        drawLine(White,pos(.59f,.59f),pos(.76f,.76f),stroke,StrokeCap.Round)
+                                    }
+                                    1 -> drawPath(Path().apply{
+                                        moveTo(.5f*d,.76f*d)
+                                        cubicTo(-.09f*d,.34f*d,.39f*d,.13f*d,.5f*d,.38f*d)
+                                        cubicTo(.61f*d,.13f*d,1.09f*d,.34f*d,.5f*d,.76f*d)
+                                    },White,style=Stroke(stroke))
+                                    else -> for(x in listOf(.27f,.73f)) for(y in listOf(.29f,.71f)){
+                                        drawLine(White,pos(x,y),pos(x+(.5f-x)*.75f,y),stroke)
+                                        drawLine(White,pos(x,y),pos(x,y+(.5f-y)*.75f),stroke)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Clock()
+            }
+        }
+        Row(Modifier.fillMaxWidth().weight(1.12f).padding(horizontal=pad),verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.SpaceBetween) {
+            val labels=if(wide) tabs else listOf("TV","Favoritos","Região","Cultura","Busca","Ajustes")
+            labels.forEachIndexed { i,title ->
+                val active=focus==i
+                val chosen=i==pane
+                val shape=RoundedCornerShape(22.dp)
+                Box(Modifier.weight(if(i==0) .78f else if(i==1||i==2) 1.23f else 1f)
+                    .padding(horizontal=if(wide) 4.dp else 0.dp).height(if(wide) 36.dp else 35.dp)
+                    .clip(shape).background(if(active) Paper else Color.Transparent)
+                    .border(if(chosen && !active) 1.6.dp else 0.dp,if(chosen && !active) White else Color.Transparent,shape)
+                    .clickable { select(i) },contentAlignment=Alignment.Center){
+                    Text(title,color=if(active) Night else White,fontWeight=if(active||chosen) FontWeight.Bold else FontWeight.Medium,
+                        fontSize=if(!wide) 12.sp else if(top<95.dp) 14.sp else 17.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Badge(title:String) {
+    Box(Modifier.size(45.dp,32.dp),contentAlignment=Alignment.Center) {
+        when {
+            TuningCatalog.network(title)=="Globo" -> Canvas(Modifier.size(29.dp)) {
+                val d=size.width
+                drawCircle(Brush.verticalGradient(listOf(White,Color(0xFFA4B3C0))))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF5938B4),Color(0xFF047BD3),Color(0xFF0DA473),
+                    Color(0xFFFFC342),Color(0xFFDC1855))),Offset(.06f*d,.23f*d),
+                    androidx.compose.ui.geometry.Size(d*.88f,d*.54f),androidx.compose.ui.geometry.CornerRadius(d*.13f))
+                drawCircle(Brush.radialGradient(listOf(White,Color(0xFFB5C0CE))),d*.207f)
+            }
+            TuningCatalog.network(title)=="SBT" -> Box(Modifier.size(30.dp).clip(CircleShape)
+                .background(Brush.sweepGradient(listOf(Color(0xFFDE173A),Color(0xFFBE27B9),Color(0xFF2645CE),
+                    Color(0xFF189CCB),Color(0xFF0CA459),Color(0xFFF5A21A),Color(0xFFDE173A)))),
                 contentAlignment=Alignment.Center) {
-                Canvas(Modifier.size(18.dp)) {
-                    val w=size.width
-                    drawCircle(White,w*.34f,Offset(.39f*w,.39f*w),style=Stroke(1.8.dp.toPx()))
-                    drawLine(White,Offset(.63f*w,.63f*w),Offset(.95f*w,.95f*w),1.8.dp.toPx(),StrokeCap.Round)
+                Text("sbt",color=White,fontSize=15.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-1).sp)
+            }
+            TuningCatalog.network(title)=="Record" -> Canvas(Modifier.size(29.dp)) {
+                drawCircle(Brush.linearGradient(listOf(White,Color(0xFF61839D),White)))
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFA7F7FA),Color(0xFF176690))),size.width*.3f)
+                for(i in 0..2) drawArc(White,120f*i,85f,false,style=Stroke(2.dp.toPx()))
+            }
+            title.startsWith("Band") -> Canvas(Modifier.size(37.dp,23.dp)){
+                val w=size.width;val h=size.height
+                drawOval(Brush.verticalGradient(listOf(Color(0xFFB4EA4E),Color(0xFF0B7843))))
+                drawCircle(White,h*.45f,Offset(w*.5f,h*.5f))
+                drawCircle(Color(0xFF17683C),h*.32f)
+            }
+            else -> {
+                val tag=when(title) {
+                    "TV Cultura"->"Cultura";"TV Brasil"->"Brasil";"RedeTV!"->"RedeTV!"
+                    else->title.removePrefix("TV ").take(4).uppercase()
+                }
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(if(title in cultural) Color(0xFF037256)
+                    else Color(0xFF244979)).padding(horizontal=3.dp,vertical=2.dp),contentAlignment=Alignment.Center) {
+                    Text(tag,fontWeight=FontWeight.Bold,color=White,fontSize=if(tag.length>4) 10.sp else 12.sp,
+                        lineHeight=14.sp,maxLines=1)
                 }
             }
-            Spacer(Modifier.width(15.dp)); Clock()
-        }
-        Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=if(wide) Arrangement.Start else Arrangement.SpaceBetween) {
-            listOf("TV","FAVORITOS","BUSCAR","LISTAS").forEachIndexed { index,title ->
-                val active=focus==index
-                val ink=if(active) Night else if(index==pane) Sea else White
-                Column(Modifier.clip(RoundedCornerShape(6.dp)).background(if(active) White else Color.Transparent)
-                    .clickable { select(index) }.padding(if(wide) 12.dp else 4.dp,5.dp),
-                    horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text(title,fontSize=if(wide) 17.sp else 13.sp, color=ink,fontWeight=FontWeight.SemiBold,
-                        maxLines=1,lineHeight=20.sp)
-                    Spacer(Modifier.height(3.dp))
-                    Box(Modifier.height(3.dp).width(23.dp).background(if(index==pane) ink else Color.Transparent))
-                }
-                if(wide) Spacer(Modifier.width(25.dp))
-            }
         }
     }
 }
 
 @Composable
-fun Welcome(tune: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.linearGradient(
-        listOf(Color(0xFF1D0915),Color(0xFF4D0F25),Color(0xFF9B1838)))).clickable(onClick=tune)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val c=Offset(size.width*.78f,size.height*.49f)
-            val r=minOf(size.width*.1f,size.height*.19f)
-            drawCircle(Brush.radialGradient(listOf(Color(0xC5FE354F),Color.Transparent),c,r*3f),r*3f,c)
-            for(i in 1..6) drawCircle(White.copy(alpha=.18f/i), r*(1f+i*.33f),c,style=Stroke(1.dp.toPx()))
-            drawCircle(White,r,c)
-            drawPath(Path().apply {
-                moveTo(c.x-r*.23f,c.y-r*.41f); lineTo(c.x+r*.43f,c.y);lineTo(c.x-r*.23f,c.y+r*.41f);close()
-            },Color(0xFFCC143E))
-        }
-        val big=maxWidth>445.dp && maxHeight>215.dp
-        val tiny=maxHeight<135.dp
-        Column(Modifier.align(Alignment.CenterStart).padding(start=if(big) 30.dp else 14.dp).fillMaxWidth(.62f),
-            verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            if(!tiny) Text("SINTONIA RÁPIDA",color=Sea,fontWeight=FontWeight.Bold,fontSize=if(big) 13.sp else 10.sp,letterSpacing=1.sp)
-            Text("Globo, SBT\ne Record",fontWeight=FontWeight.Bold,color=White,fontSize=if(big) 36.sp else 21.sp,lineHeight=if(big) 40.sp else 23.sp)
-            if(!tiny) Text("Buscar sinais disponíveis",fontSize=if(big) 15.sp else 12.sp,color=Fog)
-        }
-    }
-}
-
-@Composable
-fun ChannelMark(title:String) {
-    val pair=when(TuningCatalog.network(title)) {
-        "Globo" -> "G" to Color(0xFFB93950)
-        "SBT" -> "sbt" to Color(0xFF3A4CAA)
-        "Record" -> "R" to Color(0xFF157977)
-        else -> when {
-            title.startsWith("Band") -> "B" to Color(0xFF188443)
-            title=="TV Cultura" -> "C" to Color(0xFF23865B)
-            else -> title.removePrefix("TV ").take(2).uppercase() to Color(0xFF584483)
-        }
-    }
-    Box(Modifier.size(29.dp).clip(CircleShape).background(Brush.linearGradient(listOf(pair.second,Color(0xFF241629))))
-        .border(1.dp,White.copy(alpha=.35f),CircleShape),contentAlignment=Alignment.Center) {
-        Text(pair.first,color=White,fontWeight=FontWeight.ExtraBold,fontSize=if(pair.first.length==1) 17.sp else 12.sp,maxLines=1)
-    }
-}
-
-@Composable
-fun SearchTile(active: Boolean, title: String?, click: () -> Unit) {
-    val ink = if (active) Night else White
-    Row(Modifier.fillMaxWidth().background(if(active) White else Color(0x30210917))
-        .clickable(onClick=click).heightIn(min=46.dp).padding(horizontal=11.dp),
-        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-        if(title==null) PlayMark(20.dp) else ChannelMark(title)
-        Text(if(title==null) "Sintonizar canais" else "Buscar " + title, fontSize=15.sp,fontWeight=FontWeight.SemiBold,
-            color=ink,modifier=Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
-        Text("›",color=ink,fontSize=20.sp)
-    }
-}
-
-@Composable
-fun ChannelLine(item: Service, number: Int, active: Boolean, selected: Boolean, saved: Boolean,
-                pick: () -> Unit, star: () -> Unit) {
+fun ChannelLine(item:Service, number:Int, active:Boolean, selected:Boolean, saved:Boolean,
+                height:Dp, pick:()->Unit, star:()->Unit) {
     val ink=if(active) Night else White
-    Row(Modifier.fillMaxWidth().background(if(active) White else if(selected) Color(0x99C62E4B) else Color(0x30210917))
-        .clickable(onClick=pick).heightIn(min=46.dp).padding(start=10.dp),
-        verticalAlignment=Alignment.CenterVertically) {
-        ChannelMark(item.title)
-        Spacer(Modifier.width(8.dp))
-        Text(number.toString().padStart(3,'0'),color=ink.copy(alpha=.85f),fontSize=13.sp,
-            modifier=Modifier.width(if(number>999) 42.dp else 34.dp))
-        Text(item.title,color=ink,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis,
-            fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
-        Box(Modifier.size(40.dp).clickable(onClick=star,onClickLabel=if(saved) "Remover dos favoritos" else "Favoritar"),
-            contentAlignment=Alignment.Center) {
-            Text(if(saved) "★" else "☆",fontSize=19.sp,color=if(saved && !active) Sea else ink)
+    Row(Modifier.fillMaxWidth().height(height).background(when {
+        active->Paper
+        selected->Color(0xFFB62A31)
+        else->Color(0x8C690009)
+    }).clickable(onClick=pick).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
+        Badge(item.title)
+        Text(number.toString(),color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,
+            textAlign=androidx.compose.ui.text.style.TextAlign.Center,modifier=Modifier.width(if(number>99) 43.dp else 32.dp))
+        Text(item.title,color=ink,fontSize=17.sp,fontWeight=if(active || selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+        Box(Modifier.width(40.dp).fillMaxHeight().clickable(onClickLabel=if(saved) "Remover dos favoritos" else "Favoritar",onClick=star),
+            contentAlignment=Alignment.Center){
+            Text(if(saved) "★" else "☆",color=if(active) Night else if(saved) Sea else White.copy(alpha=.64f),fontSize=19.sp)
         }
     }
 }
 
 @Composable
-fun Caption(item:Service?, status:String, expand:()->Unit) {
-    Row(Modifier.fillMaxSize().background(Color(0xBB350716)).clickable(onClick=expand).padding(horizontal=13.dp),
-        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        Text(item?.title ?: "TV Aberta",color=White,fontWeight=FontWeight.Bold,maxLines=1,
-            modifier=Modifier.weight(1f,fill=false),overflow=TextOverflow.Ellipsis,fontSize=16.sp)
-        Text(if(item==null) "Sintonizar" else if(item.web!=null) "Player oficial" else status.ifBlank { item.subtitle },
-            color=Fog,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis, modifier=Modifier.weight(1f))
-        if(item!=null) Canvas(Modifier.size(16.dp)) {
-            val w=size.width
-            for(x in listOf(0f,w)) for(y in listOf(0f,w)) {
-                drawLine(White,Offset(x,y),Offset(x+(w-2*x)*.35f,y),2.dp.toPx())
-                drawLine(White,Offset(x,y),Offset(x,y+(w-2*y)*.35f),2.dp.toPx())
+fun Waiting(status:String) {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF38050A),Color(0xFF17060B)))),
+        contentAlignment=Alignment.Center) {
+        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
+            androidx.compose.material3.CircularProgressIndicator(color=Sea,modifier=Modifier.size(30.dp),strokeWidth=3.dp)
+            Text(status.ifBlank { "Abrindo a TV" },color=White,fontWeight=FontWeight.SemiBold,fontSize=17.sp)
+        }
+    }
+}
+
+@Composable
+fun Caption(item:Service?, status:String, wide:Boolean, expand:()->Unit) {
+    Row(Modifier.fillMaxSize().background(Color(0xD4770006)).clickable(onClick=expand).padding(horizontal=12.dp),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
+        Text(item?.title ?: "TV Aberta",color=White,fontSize=if(wide) 19.sp else 16.sp,fontWeight=FontWeight.Bold,
+            maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+        if(item!=null) {
+            if(wide){
+                val live=status=="Reproduzindo" && item.station?.tuned==true
+                if(live) Box(Modifier.size(7.dp).background(White,CircleShape))
+                Text(when {
+                    item.web!=null -> "Player oficial"
+                    live -> "AO VIVO"
+                    else -> status
+                },color=Fog,fontSize=14.sp,maxLines=1)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(if(wide) "OK  Tela cheia" else "Tela cheia",color=White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+            Canvas(Modifier.size(17.dp)) {
+                val w=size.width
+                for(x in listOf(0f,w)) for(y in listOf(0f,w)) {
+                    drawLine(White,Offset(x,y),Offset(x+(w-2*x)*.35f,y),2.dp.toPx())
+                    drawLine(White,Offset(x,y),Offset(x,y+(w-2*y)*.35f),2.dp.toPx())
+                }
             }
         }
     }

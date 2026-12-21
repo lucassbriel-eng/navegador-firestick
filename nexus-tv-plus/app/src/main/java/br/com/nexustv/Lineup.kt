@@ -33,3 +33,29 @@ fun zapPool(channels: List<Service>, current: Service?): List<Service> {
     val direct = channels.filter { it.station != null }
     return if (current?.station != null && direct.size >= 2) direct else channels
 }
+
+val cultural = setOf("TV Cultura", "TV Brasil", "TVE Bahia", "TVE RS", "TV UFG", "TV UFOP", "Unisul TV", "TV Encontro das Águas")
+val national = setOf("TV Globo", "SBT", "Record", "Band", "RedeTV!", "TV Gazeta")
+
+fun inSection(service: Service, section: Int, stars: Set<String>) = when (section) {
+    1 -> service.key in stars
+    2 -> service.station?.tuned == true && service.title !in national && service.title !in cultural
+    3 -> service.title in cultural
+    else -> true
+}
+
+// An empty search must not replace a usable local library. During a scan,
+// integrate newly confirmed channels without removing untested ones.
+fun Library.withSignals(signals: List<Station>, complete: Boolean): Library {
+    if (signals.isEmpty()) return this
+    val byTitle = signals.distinctBy { it.title }.associateBy { it.title }.toMutableMap()
+    val kept = stations.filter { it.tuned }.mapNotNull { old ->
+        byTitle.remove(old.title) ?: old.takeUnless { complete }
+    }
+    val available = (2000 - stations.count { !it.tuned }).coerceAtLeast(0)
+    return replaceTuned((kept + byTitle.values).take(available))
+}
+
+const val REFRESH_MS = 6L * 60 * 60 * 1000
+fun needsUpdate(now: Long, last: Long, saved: Boolean) =
+    !saved || last <= 0L || now < last || now - last >= REFRESH_MS

@@ -3,9 +3,9 @@ package br.com.nexustv
 import java.net.URI
 
 object TuningCatalog {
-    const val source = "https://raw.githubusercontent.com/iptv-org/iptv/eaf2e5fe2419d0aabd601b3c728d339d95f5fceb/streams/br.m3u"
-    const val alternate = "https://raw.githubusercontent.com/SamuelSantos-R/cattv-playlist/9a46d0fbb047adcbb1726fd6d2323388551464c6/playlist/br.m3u"
-    const val regional = "https://raw.githubusercontent.com/walacesssantos-TCX/iptv-brasil/53f0f231e41820d82a7f60c1278e1eeab40d5e47/canais.m3u"
+    const val source = "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/br.m3u"
+    const val alternate = "https://raw.githubusercontent.com/SamuelSantos-R/cattv-playlist/main/playlist/br.m3u"
+    const val regional = "https://raw.githubusercontent.com/walacesssantos-TCX/iptv-brasil/main/canais.m3u"
     val networks = listOf("Globo", "SBT", "Record")
 
     fun eligible(raw: String): Boolean {

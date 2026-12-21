@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -124,14 +125,13 @@ class LibraryModel(private val application: Application) : AndroidViewModel(appl
         LibraryState(library, message = "Importação concluída. Itens HTTPS processados: " + items.size)
     }
 
-    fun saveScanned(items: List<Station>, quick: Boolean = false, target: String? = null) = transact { before ->
-        check(!current.value.locked)
-        val keep = if (quick) before.stations.filter { old ->
-            old.tuned && (if (target == null) TuningCatalog.network(old.title) == null else TuningCatalog.network(old.title) != target)
-        } else emptyList()
-        val result = before.replaceTuned(items + keep)
-        storage.save(result)
-        LibraryState(result, message = "Busca concluída. Canais com vídeo: " + items.size)
+    suspend fun recordSignals(signals: List<Station>, complete: Boolean): Boolean {
+        val before = state.first { !it.busy }
+        if (before.locked || signals.isEmpty()) return false
+        val result = before.library.withSignals(signals, complete)
+        if (result == before.library) return true
+        transact { storage.save(result); LibraryState(result) }
+        return state.first { !it.busy }.library == result
     }
 
     fun toggle(station: Station) = transact { before ->

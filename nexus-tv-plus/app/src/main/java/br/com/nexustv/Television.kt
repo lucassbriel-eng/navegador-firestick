@@ -22,18 +22,26 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 
+
 @Composable
 fun Television(model: LibraryModel, activity: MainActivity) {
     val state by model.state.collectAsStateWithLifecycle()
-    val lib = state.library
-    val channels = remember(lib.stations) { lineup(lib) }
+    val lib=state.library
+    val prefs=remember { activity.getSharedPreferences("live",0) }
+    var auto by remember { mutableStateOf(prefs.getBoolean("sync",true)) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var sync by remember { mutableStateOf("") }
+    var ready by remember { mutableStateOf(false) }
+    var allowWeb by remember { mutableStateOf(!auto) }
     var selected by remember { mutableStateOf<String?>(null) }
-    var guide by rememberSaveable { mutableStateOf(true) }
-    var pane by rememberSaveable { mutableIntStateOf(0) }
-    var cursor by remember { mutableIntStateOf(0) }
-    var scan by remember { mutableStateOf<Boolean?>(null) }
-    var ask by remember { mutableStateOf<Boolean?>(null) }
-    var target by remember { mutableStateOf<String?>(null) }
+    var lastTitle by remember { mutableStateOf(prefs.getString("last",null)) }
+    var guide by remember { mutableStateOf(true) }
+    var pane by remember { mutableIntStateOf(0) }
+    var topFocus by remember { mutableIntStateOf(0) }
+    var inTabs by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf<String?>(null) }
+    var previewKey by remember { mutableStateOf<String?>(null) }
+    var interacted by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var demoMode by remember { mutableStateOf(false) }
     var pointer by remember { mutableStateOf(false) }
@@ -44,98 +52,73 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     var info by remember { mutableStateOf(false) }
     var digits by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
     var find by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf<String?>(null) }
-    val prefs = remember { activity.getSharedPreferences("live", 0) }
-    var webStars by remember { mutableStateOf(prefs.getStringSet("stars", emptySet())?.toSet().orEmpty()) }
-    val listState = rememberLazyListState()
-    val channel = channels.firstOrNull { it.key == selected }
-    LaunchedEffect(channel, guide) { if (channel == null && !guide) guide = true }
-    val currentIndex = channels.indexOf(channel)
-    val starred = lib.favorites + webStars
-    val visible = remember(channels, pane, starred, query) {
-        channels.filter {
-            (pane != 1 || it.key in starred) &&
-                (it.title.contains(query, true) || it.subtitle.contains(query, true))
+    val failed=remember { mutableStateListOf<String>() }
+    var webStars by remember { mutableStateOf(prefs.getStringSet("stars",emptySet())?.toSet().orEmpty()) }
+    val listState=rememberLazyListState()
+    val channels=remember(lib.stations) { lineup(lib) }
+    val channel=channels.firstOrNull { it.key==selected }
+    val currentIndex=channels.indexOf(channel)
+    val starred=lib.favorites+webStars
+    val visible=remember(channels,pane,starred,query) {
+        channels.filter { inSection(it,pane,starred) && (it.title.contains(query,true)||it.subtitle.contains(query,true)) }
+    }
+    val index=visible.indexOfFirst { it.key==focused }.takeIf { it>=0 }
+        ?: visible.indexOf(channel).coerceAtLeast(0)
+    val cursor=if(inTabs) -1 else index
+    fun reveal(){info=true;counter++}
+    fun watch(item:Service, full:Boolean, user:Boolean=true) {
+        if(user){interacted=true;failed.clear()}
+        previewKey=null
+        if(item.key!=selected) status="" else if(status=="Sinal indisponível"||status=="Encerrado")retry++
+        selected=item.key
+        if(item.station?.tuned==true){
+            lastTitle=item.title
+            prefs.edit().putString("last",item.title).apply()
+        }
+        if(user || !inTabs) focused=item.key
+        pointer=false
+        playing=true
+        digits=""
+        guide=!full
+        if(full) reveal() else info=false
+    }
+    fun tune(item:Service)=watch(item,true)
+    fun showGuide(){
+        guide=true;pointer=false;info=false;digits=""
+        focused=channel?.key;inTabs=false;previewKey=null
+    }
+    fun step(delta:Int){
+        val pool=if(pane!=0 && visible.isNotEmpty())visible else zapPool(channels,channel)
+        if(pool.isEmpty())return
+        val idx=pool.indexOf(channel)
+        tune(pool[if(idx<0) 0 else nextIndex(idx,delta,pool.size)])
+    }
+    fun star(item:Service){
+        if(item.station!=null)model.toggle(item.station)
+        else {
+            webStars=if(item.key in webStars) webStars-item.key else webStars+item.key
+            prefs.edit().putStringSet("stars",webStars).apply()
         }
     }
-    val quickRow = pane == 0 && query.isBlank()
-    val start = if (quickRow) 1 else 0
-    val missing = if (quickRow) TuningCatalog.networks.filter { net ->
-        channels.none { TuningCatalog.network(it.title) == net }
-    } else emptyList()
-    val count = visible.size + start + missing.size
-    fun searchNetwork(net: String? = null) { target = net; ask = true }
-    fun reveal() { info = true; counter++ }
-    fun tune(item: Service) {
-        if (selected == item.key && status in listOf("Sinal indisponível", "Encerrado")) retry++
-        if (item.key != selected) status = ""
-        pointer = false
-        selected = item.key
-        playing = true
-        guide = false
-        digits = ""
-        reveal()
-    }
-    fun preview(item: Service) {
-        if (item.key == selected) { tune(item); return }
-        tune(item)
-        guide = true
-        info = false
-        cursor = visible.indexOf(item) + start
-    }
-    fun showGuide() {
-        pointer = false
-        guide = true
-        info = false
-        digits = ""
-        cursor = channel?.let { visible.indexOf(it) + start }?.coerceAtLeast(-1) ?: 0
-    }
-    fun step(delta: Int) {
-        val pool = if (pane == 1 && visible.isNotEmpty()) visible else zapPool(channels, channel)
-        val idx = pool.indexOf(channel)
-        tune(pool[nextIndex(if (idx < 0) 0 else idx, delta, pool.size)])
-    }
-    fun star(item: Service) {
-        if (item.station != null) model.toggle(item.station) else {
-            webStars = if (item.key in webStars) webStars - item.key else webStars + item.key
-            prefs.edit().putStringSet("stars", webStars).apply()
+    fun tab(i:Int){
+        previewKey=null
+        topFocus=i
+        when(i){
+            4->{draft=query;find=true}
+            5->settings=true
+            else->{pane=i;query="";inTabs=true;focused=selected}
         }
     }
-    fun tab(i: Int) {
-        when (i) {
-            2 -> find = true
-            3 -> settings = true
-            else -> { pane = i; query = ""; cursor = -1 }
-        }
+    fun choose(pos:Int) {
+        if(pos<0) tab(topFocus)
+        else visible.getOrNull(pos)?.let{tune(it)}
     }
-    var topFocus by remember { mutableIntStateOf(0) }
-    fun choose(pos: Int) {
-        if (pos < 0) tab(topFocus)
-        else if (quickRow && pos == 0) searchNetwork()
-        else if (pos >= visible.size + start) missing.getOrNull(pos - visible.size - start)?.let { searchNetwork(it) }
-        else visible.getOrNull(pos - start)?.let { preview(it) }
-    }
-    var cancelSelected by remember { mutableStateOf(false) }
-    fun confirmScan() {
-        val quick=ask ?: return
-        if (!state.busy && !state.locked) { ask=null;scan=quick }
-    }
-    fun remote(e: K): Boolean {
-        val down = e.action == K.ACTION_DOWN
-        val code = e.keyCode
-        val activate = e.action == K.ACTION_UP && !e.isCanceled
-        if (ask != null) {
-            when(code) {
-                K.KEYCODE_DPAD_LEFT, K.KEYCODE_DPAD_UP -> if(down) cancelSelected=false
-                K.KEYCODE_DPAD_RIGHT, K.KEYCODE_DPAD_DOWN -> if(down) cancelSelected=true
-                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(activate) {
-                    if(cancelSelected) ask=null else confirmScan()
-                }
-                else -> return false
-            }
-            return true
-        }
+    fun remote(e:K):Boolean{
+        val down=e.action==K.ACTION_DOWN
+        val activate=e.action==K.ACTION_UP && !e.isCanceled
+        val code=e.keyCode
         if (code == K.KEYCODE_CHANNEL_UP || code == K.KEYCODE_CHANNEL_DOWN) {
             if (down) step(if (code == K.KEYCODE_CHANNEL_UP) 1 else -1)
             return true
@@ -149,21 +132,27 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             return true
         }
         if (pointer && !guide && channel?.web != null) return false
-        if (guide) {
-            when (code) {
-                K.KEYCODE_DPAD_UP -> if (down) {
-                    cursor = (cursor - 1).coerceAtLeast(-1)
-                    if (cursor == -1) topFocus = pane
+        if(guide) {
+            when(code){
+                K.KEYCODE_DPAD_UP, K.KEYCODE_DPAD_DOWN -> if(down) {
+                    val next=if(inTabs) { if(code==K.KEYCODE_DPAD_UP) -1 else index }
+                        else cursor+if(code==K.KEYCODE_DPAD_UP) -1 else 1
+                    if(next<0 || visible.isEmpty()){
+                        inTabs=true;topFocus=pane;previewKey=null
+                    } else {
+                        inTabs=false;interacted=true
+                        val row=visible[next.coerceAtMost(visible.lastIndex)]
+                        focused=row.key
+                        previewKey=row.key
+                    }
                 }
-                K.KEYCODE_DPAD_DOWN -> if (down) cursor = (cursor + 1).coerceAtMost(count - 1)
-                K.KEYCODE_DPAD_LEFT, K.KEYCODE_DPAD_RIGHT -> if (down) {
-                    if (cursor < 0) topFocus = nextIndex(topFocus, if (code == K.KEYCODE_DPAD_LEFT) -1 else 1, 4)
-                    else if (code == K.KEYCODE_DPAD_RIGHT && cursor >= start && e.repeatCount == 0) {
-                        visible.getOrNull(cursor - start)?.let { star(it) }
-                    } else { cursor = -1; topFocus = pane }
+                K.KEYCODE_DPAD_LEFT, K.KEYCODE_DPAD_RIGHT -> if(down){
+                    if(inTabs) topFocus=nextIndex(topFocus,if(code==K.KEYCODE_DPAD_LEFT)-1 else 1,tabs.size)
+                    else if(code==K.KEYCODE_DPAD_RIGHT && e.repeatCount==0)visible.getOrNull(index)?.let{star(it)}
+                    else {inTabs=true;topFocus=pane;previewKey=null}
                 }
-                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if (activate) choose(cursor)
-                K.KEYCODE_MENU -> if (down) find = true
+                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(activate) choose(cursor)
+                K.KEYCODE_MENU -> if(down) tab(4)
                 else -> return false
             }
         } else {
@@ -190,159 +179,143 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
         return true
     }
-    val blocked = scan != null || settings || demoMode || find
-    SideEffect { activity.routeKey = if (blocked) null else { event -> remote(event) } }
-    DisposableEffect(activity) {
-        onDispose { activity.routeKey = null }
-    }
-    LaunchedEffect(pending, channels, state.busy) {
-        if (!state.busy && pending != null) {
-            channels.firstOrNull { it.key == pending }?.let { preview(it) }
-            pending = null
+    val blocked=settings||demoMode||find
+    SideEffect { activity.routeKey=if(blocked)null else { e->remote(e) } }
+    DisposableEffect(activity){onDispose{activity.routeKey=null}}
+    LaunchedEffect(state.busy){ if(!state.busy)ready=true }
+    LaunchedEffect(auto){ if(auto)delay(8500);allowWeb=true }
+    LaunchedEffect(channels,ready,allowWeb,blocked,selected) {
+        if(!ready || blocked)return@LaunchedEffect
+        val tuned=channels.filter { it.station?.tuned==true }
+        if(channel==null || (!interacted && channel.web!=null && tuned.isNotEmpty())){
+            val initial=tuned.firstOrNull { it.title==lastTitle } ?: tuned.firstOrNull()
+                ?: if(allowWeb) channels.firstOrNull { it.web!=null } else null
+            if(initial!=null)watch(initial,!guide,false)
         }
     }
-    LaunchedEffect(digits) {
-        if (digits.isNotEmpty()) {
-            delay(1100)
-            channels.getOrNull((digits.toIntOrNull() ?: 0) - 1)?.let { tune(it) }
-            digits = ""
+    LaunchedEffect(previewKey,blocked,guide){
+        val key=previewKey
+        if(guide && !blocked && key!=null) {
+            delay(320)
+            visible.firstOrNull { it.key==key && it.key!=selected }?.let{watch(it,false)}
         }
     }
-    LaunchedEffect(counter) { if (info) { delay(3200); info = false } }
-    LaunchedEffect(guide, cursor, count, query) {
-        if (cursor >= count) cursor = count - 1
-        if (guide && cursor >= 0 && cursor < count) {
-            val seen = listState.layoutInfo.visibleItemsInfo
-            if (seen.none { it.index == cursor && it.offset >= 0 && it.offset + it.size <= listState.layoutInfo.viewportEndOffset })
-                listState.scrollToItem(cursor)
+    LaunchedEffect(status,selected,blocked){
+        if(blocked || channel==null)return@LaunchedEffect
+        if(status=="Reproduzindo") failed.clear()
+        if(status=="Sinal indisponível" && channel.station?.tuned==true){
+            delay(2200)
+            failed.add(channel.key)
+            val next=channels.drop(currentIndex+1)+channels.take(currentIndex)
+            next.firstOrNull { it.station?.tuned==true && it.key !in failed }?.let{watch(it,!guide,false)}
+                ?: run { if(auto && failed.size==1)refresh++ }
         }
     }
-    if (demoMode) { Video(demo) { demoMode = false }; return }
-    val running = scan
-    if (running != null) {
-        TuneScreen(running, target, onDone = {
-            pane = 0; query = ""; scan = null
-            pending = it.first().url
-            model.saveScanned(it, running, target)
-        }, cancel = { scan = null })
-        return
+    LaunchedEffect(digits){
+        if(digits.isNotEmpty()){
+            delay(950)
+            channels.getOrNull((digits.toIntOrNull()?:0)-1)?.let{tune(it)}
+            digits=""
+        }
     }
-    if (settings) {
-        BackHandler { settings = false }
+    LaunchedEffect(counter){ if(info){delay(3300);info=false} }
+    LaunchedEffect(guide,cursor,visible,blocked){
+        if(guide && !blocked && cursor in visible.indices){
+            val rows=listState.layoutInfo.visibleItemsInfo
+            if(rows.none { it.index==cursor && it.offset>=0 && it.offset+it.size<=listState.layoutInfo.viewportEndOffset })
+                listState.scrollToItem((cursor-2).coerceAtLeast(0))
+        }
+    }
+    AutomaticChannels(model,auto && !state.locked,refresh,
+        channel?.key?.takeIf { status=="Reproduzindo" }) { sync=it }
+    if(demoMode){ Video(demo){demoMode=false};return }
+    if(settings){
+        BackHandler{settings=false}
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Action("‹  Voltar à TV") { settings = false }
-            Text("Sintonia e listas", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            if (state.message.isNotBlank()) Text(state.message, color = Sea)
-            if (state.locked) Action("Tentar abrir novamente") { model.reload() }
-            Action("Sintonizar toda a TV aberta", enabled = !state.busy && !state.locked) {
-                settings = false; target = null; ask = false
+            verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Action("‹  Voltar à TV"){settings=false}
+            Text("Ajustes",fontSize=26.sp,fontWeight=FontWeight.Bold)
+            Text("O app consulta listas do GitHub e verifica os canais pela internet. As listas ficam neste aparelho.",color=Fog)
+            Action(if(auto) "Atualização automática ligada" else "Atualização automática desligada"){
+                auto=!auto;prefs.edit().putBoolean("sync",auto).apply()
             }
-            Action("Teste local de imagem e som") { demoMode = true }
-            HorizontalDivider(color = Rail)
-            ImportPanel(model, state)
+            Action("Atualizar agora",enabled=!state.locked) {refresh++;settings=false}
+            if(state.message.isNotBlank()) Text(state.message,color=Sea)
+            if(state.locked)Action("Tentar abrir novamente"){model.reload()}
+            Action("Teste local de imagem e som"){demoMode=true}
+            HorizontalDivider(color=Rail)
+            ImportPanel(model,state)
         }
         return
     }
-    if (ask != null) {
-        val quick = ask == true
-        BackHandler { ask = null }
-        LaunchedEffect(Unit) { cancelSelected=false }
-        Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-            Atmosphere()
-            Column(Modifier.widthIn(max=550.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(18.dp).background(Night.copy(alpha=.82f),RoundedCornerShape(14.dp)).padding(20.dp),
-                verticalArrangement=Arrangement.spacedBy(13.dp)) {
-                Text("TV Aberta",color=Sea,fontWeight=FontWeight.Bold)
-                Text(target ?: if(quick) "Globo, SBT e Record" else "Buscar todos os canais",
-                    fontSize=24.sp,color=Color.White,fontWeight=FontWeight.Bold)
-                Text("O app consulta três listas do GitHub e testa vídeos pela sua conexão. Use apenas sinais que você pode acessar.",color=Fog)
-                Text(if(target!=null) "A busca atualiza apenas essa rede se encontrar vídeo."
-                    else if(quick) "Se encontrar vídeo, a busca substitui os sinais anteriores das três redes."
-                    else "Se encontrar vídeo, a busca substitui a sintonia anterior. Suas importações manuais são mantidas.",color=Fog)
-                Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                    Action("Sintonizar",selected=!cancelSelected,enabled=!state.busy && !state.locked) { confirmScan() }
-                    Action("Cancelar",selected=cancelSelected) { ask=null }
-                }
-            }
-        }
-        return
-    }
-    if (find) AlertDialog(onDismissRequest = { find = false },
-        title = { Text("Buscar na grade") },
-        text = { OutlinedTextField(query, { query = it }, singleLine = true, label = { Text("Nome ou grupo") }) },
-        confirmButton = { Button(onClick = { find = false; cursor = 0; pane = 0 }) { Text("Mostrar") } },
-        dismissButton = { TextButton(onClick = { query = ""; find = false; cursor = 0 }) { Text("Limpar") } })
-    BackHandler(!guide || channel != null || pane != 0 || query.isNotBlank()) {
-        when {
-            pointer -> { pointer = false; reveal() }
-            !guide -> showGuide()
-            pane != 0 || query.isNotBlank() -> { tab(0); cursor = 0 }
-            else -> { selected = null; cursor = 0 }
+    if(find)AlertDialog(onDismissRequest={find=false},
+        title={Text("Buscar canal")},
+        text={OutlinedTextField(draft,{draft=it},singleLine=true,label={Text("Nome do canal")})},
+        confirmButton={Button(onClick={find=false;query=draft.trim();inTabs=false;pane=0;focused=null}){Text("Mostrar")}},
+        dismissButton={TextButton(onClick={query="";find=false;pane=0;inTabs=false}){Text("Limpar")}})
+    BackHandler(!guide||pane!=0||inTabs||query.isNotBlank()){
+        when{
+            pointer->{pointer=false;reveal()}
+            !guide->showGuide()
+            else->{pane=0;inTabs=false;query="";focused=selected;previewKey=null}
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Night).safeDrawingPadding()) {
-        val wide = maxWidth >= 580.dp && maxWidth > maxHeight
-        val pad = if(wide) 24.dp else 13.dp
-        val gap = if(wide) 20.dp else 10.dp
-        val top = if(maxHeight < 400.dp) 80.dp else 101.dp
-        val bottom = if(wide) 24.dp else 0.dp
-        val side = if(wide) (maxWidth * .335f).coerceIn(214.dp,500.dp) else maxWidth-pad*2
-        val left = if(wide) side+pad+gap else pad
-        val previewWidth = maxWidth-left-pad
-        val cap = if(wide || maxHeight >= 530.dp) 42.dp else 0.dp
-        val previewHeight = if(wide) minOf(previewWidth*9/16, (maxHeight-top-bottom-cap).coerceAtLeast(60.dp))
-            else minOf(previewWidth*9/16, maxHeight*.29f)
-        val listTop = if(wide) top else top+previewHeight+cap+gap
-        val expand = { if(channel==null) searchNetwork() else tune(channel) }
-        val stage = if(guide) Modifier.offset(left,top).size(previewWidth,previewHeight) else Modifier.fillMaxSize()
-        if(guide) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night).safeDrawingPadding()){
+        val wide=maxWidth>maxHeight && maxWidth>=565.dp
+        val pad=if(wide)(maxWidth*.036f).coerceAtMost(55.dp) else 12.dp
+        val top=if(wide)(maxHeight*.212f).coerceIn(82.dp,145.dp) else 96.dp
+        val gap=if(wide)(maxWidth*.02f).coerceAtMost(30.dp) else 9.dp
+        val side=if(wide)(maxWidth*.302f).coerceIn(220.dp,533.dp) else maxWidth-pad*2
+        val left=if(wide)pad+side+gap else pad
+        val videoW=maxWidth-left-pad
+        val cap=if(wide)42.dp else 39.dp
+        val videoH=if(wide)minOf(videoW*9/16,(maxHeight-top-cap-pad*.8f).coerceAtLeast(90.dp))
+            else minOf(videoW*9/16,maxHeight*.29f)
+        val listTop=if(wide)top else top+videoH+cap+gap
+        val listHeight=if(wide) videoH+cap else (maxHeight-listTop).coerceAtLeast(10.dp)
+        val expand={ channel?.let { tune(it) }; Unit }
+        val stage=if(guide)Modifier.offset(left,top).size(videoW,videoH) else Modifier.fillMaxSize()
+        if(guide){
             Atmosphere()
-            Masthead(wide,pane,if(cursor < 0) topFocus else -1,top) { topFocus=it;tab(it) }
-            Column(Modifier.offset(pad,listTop).width(side).height((maxHeight-listTop-bottom).coerceAtLeast(1.dp))) {
-                Box(Modifier.fillMaxWidth().height(36.dp).background(Color(0x55330914)),contentAlignment=Alignment.Center) {
-                    Text(if(query.isNotEmpty()) "Busca  ·  " + query else if(pane==1) "Favoritos" else "Lista de canais",
-                        color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp,maxLines=1)
+            Header(wide,top,sync,pane,if(inTabs)topFocus else -1,{tab(it)},expand)
+            val hint=wide && listHeight>305.dp
+            val rowHeight=if(wide)((listHeight-38.dp-(if(hint)36.dp else 0.dp))/7).coerceIn(42.dp,68.dp) else 55.dp
+            Column(Modifier.offset(pad,listTop).width(side).height(listHeight)) {
+                Box(Modifier.fillMaxWidth().height(36.dp).background(Color(0x55910006)),contentAlignment=Alignment.Center){
+                    Text(when{query.isNotBlank()->"Busca • "+query;pane==1->"Favoritos";pane==2->"Regionais";pane==3->"Cultura"
+                        else->"Lista de canais"},fontSize=17.sp,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1)
                 }
-                if(state.message.isNotBlank() && (state.locked || state.message.contains("não"))) Text(state.message,color=Sea)
-                LazyColumn(Modifier.fillMaxWidth().weight(1f).background(Color(0x5E2A0411)),state=listState,
-                    verticalArrangement=Arrangement.spacedBy(1.dp)) {
-                    if(quickRow) item { SearchTile(cursor==0,null) { cursor=0;searchNetwork() } }
-                    itemsIndexed(visible,key={ _,item -> item.key }) { i,item ->
-                        ChannelLine(item,channels.indexOf(item)+1,cursor==i+start,item.key==selected,item.key in starred,
-                            {cursor=i+start;preview(item)},{star(item)})
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Color(0x35730008)),state=listState,
+                    verticalArrangement=Arrangement.spacedBy(0.6.dp)){
+                    itemsIndexed(visible,key={_,row->row.key}){i,row->
+                        ChannelLine(row,channels.indexOf(row)+1,cursor==i,row.key==selected,row.key in starred,rowHeight,
+                            {inTabs=false;if(channel==row)tune(row) else watch(row,false)},{star(row)})
                     }
-                    itemsIndexed(missing) { i,net ->
-                        val pos=visible.size+start+i
-                        SearchTile(cursor==pos,net) { cursor=pos;searchNetwork(net) }
-                    }
-                    if(count==0) item {
-                        Text(if(query.isEmpty()) "Marque uma estrela para ver o canal aqui." else "Nenhum canal encontrado.",
-                            color=Fog,modifier=Modifier.padding(14.dp))
+                    if(visible.isEmpty())item{
+                        Text(when{query.isNotBlank()->"Nenhum canal encontrado."
+                            pane==1->"Marque a estrela de um canal para vê-lo aqui."
+                            sync.isNotBlank()->sync
+                            else->"Nenhum canal disponível nesta categoria."},color=Fog,modifier=Modifier.padding(15.dp))
                     }
                 }
-                if(wide && this@BoxWithConstraints.maxHeight > 385.dp) {
-                    Text("MENU  Buscar     OK  Prévia     →  Favoritar",color=Color.White,fontSize=12.sp,
-                        maxLines=1,modifier=Modifier.padding(vertical=6.dp))
+                if(hint)Box(Modifier.fillMaxWidth().height(36.dp).clickable{tab(4)},contentAlignment=Alignment.CenterStart){
+                    Text("Pressione MENU para buscar",color=Color.White,fontSize=14.sp,maxLines=1)
                 }
             }
         }
-        Box(stage.background(Color.Black)) {
-            if (channel == null) {
-                Welcome { searchNetwork() }
-            } else if (channel.web != null) {
-                key(channel.key, retry) { OfficialPlayer(channel.web, !guide) { selected = null; guide = true } }
-            } else {
-                LiveSurface(channel, playing, retry) { status = it }
+        Box(stage.background(Color.Black)){
+            if(channel==null) Waiting(sync)
+            else if(channel.web!=null){
+                key(channel.key,retry){ OfficialPlayer(channel.web,!guide){guide=true;pointer=false} }
+            }else{
+                LiveSurface(channel,playing,retry){status=it}
             }
-            if (channel != null && guide) Box(Modifier.fillMaxSize().clickable { tune(channel) })
+            if(channel!=null && guide)Box(Modifier.fillMaxSize().clickable(onClickLabel="Tela cheia",onClick=expand))
         }
-        if(guide) {
-            if(cap > 0.dp) Box(Modifier.offset(left,top+previewHeight).size(previewWidth,cap)) {
-                Caption(channel,status,expand)
+        if(guide){
+            Box(Modifier.offset(left,top+videoH).size(videoW,cap)){
+                Caption(channel,if(playing)status else "Pausado",wide,expand)
             }
-            Box(Modifier.offset(left,top).size(previewWidth,previewHeight+cap)
-                .border(1.dp,Color(0xBCFFD9AE)))
         }
         if (!guide && channel != null) {
             if (pointer) Text("Cursor  ·  Voltar para sair", color = Sea, modifier = Modifier.align(Alignment.TopEnd)

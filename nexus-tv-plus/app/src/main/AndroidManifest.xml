@@ -3,7 +3,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <application
-        android:label="TV Aberta"
+        android:label="TV Aberta 5"
         android:allowBackup="false"
         android:icon="@drawable/nexus"
         android:banner="@drawable/banner"

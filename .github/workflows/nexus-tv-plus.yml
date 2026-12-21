@@ -39,7 +39,7 @@ jobs:
           grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
   preview:
     needs: [android, navigation]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.4.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.5.0]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,14 +52,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mv app-debug.apk TV-Aberta-0.4.0.apk
-          sha256sum TV-Aberta-0.4.0.apk > SHA256SUMS.txt
-          gh release create tv-aberta-v0.4.0 TV-Aberta-0.4.0.apk SHA256SUMS.txt \
+          mv app-debug.apk TV-Aberta-0.5.0.apk
+          sha256sum TV-Aberta-0.5.0.apk > SHA256SUMS.txt
+          gh release create tv-aberta-v0.5.0 TV-Aberta-0.5.0.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "TV Aberta 0.4.0 • Guia ao vivo (teste)" \
-            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Guia com prévia, troca por setas, favoritos e busca rápida local de Globo, SBT e Record. Disponibilidade sujeita à fonte, ao aparelho e à região."
+            --title "TV Aberta 0.5.0 • Guia ao vivo (teste)" \
+            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Sintonia automática pela internet, grade atualizada, favoritos e guia em duas colunas para TV. Disponibilidade sujeita à fonte, ao aparelho e à região."
   navigation:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.4.0]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.5.0]')
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -96,14 +96,11 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd nexus -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -camera-back none > /tmp/emu.log 2>&1 &
           pid=$!
           cd nexus-tv-plus
-          # Instrument the disposable emulator build only. Log guide state and D-pad events, never list contents.
-          src=app/src/main/java/br/com/nexustv
-          sed -i '/val handler = routeKey/a\        if (event.keyCode in 19..23) android.util.Log.i("TvNavigation", "Dpad=" + event.keyCode + " action=" + event.action + " handler=" + (handler != null))' "$src/MainActivity.kt"
-          sed -i '/val activate = e.action/a\        android.util.Log.i("TvNavigation", "active=" + activate + " row=" + cursor + " confirmation=" + (ask != null))' "$src/Television.kt"
+          python3 scripts/emulator.py
           gradle --no-daemon assembleDebug
           kill -0 "$pid" || { tail -50 /tmp/emu.log; exit 1; }
           timeout 90 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/test-navigation.sh || { adb logcat -d -s TvNavigation:I; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }
+          bash scripts/test-navigation.sh || { adb logcat -d -s AndroidRuntime:E | tail -40; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }

@@ -1,19 +1,17 @@
 package br.com.nexustv
 
 import android.view.TextureView
-import androidx.activity.compose.BackHandler
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.common.C
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -25,8 +23,9 @@ import javax.net.ssl.HttpsURLConnection
 private fun downloadList(url: String): String {
     val connection = URL(url).openConnection() as HttpsURLConnection
     return try {
-        connection.connectTimeout = 10000
-        connection.readTimeout = 10000
+        connection.useCaches = false
+        connection.connectTimeout = 6000
+        connection.readTimeout = 6500
         connection.instanceFollowRedirects = false
         check(connection.responseCode == 200)
         connection.inputStream.use { Playlist.read(it) }
@@ -35,11 +34,14 @@ private fun downloadList(url: String): String {
     }
 }
 
-private suspend fun fetchCandidates() = coroutineScope {
-    val raw = listOf(TuningCatalog.source, TuningCatalog.alternate, TuningCatalog.regional).map { address ->
-        async(Dispatchers.IO) { runCatching { downloadList(address) }.getOrDefault("") }
-    }.awaitAll().filter { withContext(Dispatchers.Default) { TuningCatalog.eligible(it) } }.joinToString("\n")
-    withContext(Dispatchers.Default) { TuningCatalog.candidates(raw).also { check(it.isNotEmpty()) } }
+private data class Sources(val groups: List<List<Station>>, val complete: Boolean)
+private suspend fun fetchCandidates(): Sources = withContext(Dispatchers.IO) {
+    val sources = listOf(TuningCatalog.source, TuningCatalog.alternate, TuningCatalog.regional)
+    val valid = sources.map { address ->
+        async { runCatching { downloadList(address) }.getOrDefault("") }
+    }.awaitAll().filter { TuningCatalog.eligible(it) }
+    val items = TuningCatalog.candidates(valid.joinToString("\n"))
+    Sources(items, valid.size == sources.size)
 }
 
 private suspend fun checkVideo(player: ExoPlayer, station: Station): Boolean {
@@ -70,78 +72,87 @@ private suspend fun checkVideo(player: ExoPlayer, station: Station): Boolean {
     }
 }
 
+// Small, silent render target. Opening the guide never interrupts a scan.
 @Composable
-fun TuneScreen(quick: Boolean, target: String?, onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
+fun AutomaticChannels(model: LibraryModel, enabled: Boolean, refresh: Int,
+                      current: String?, onStatus: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val preview = remember { TextureView(context) }
-    val focus = remember { FocusRequester() }
-    var title by remember { mutableStateOf("Consultando lista brasileira…") }
-    var progress by remember { mutableStateOf("") }
-    var failed by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf(listOf<Station>()) }
-    BackHandler { cancel() }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) cancel() }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+    val surface = remember { TextureView(context) }
+    val prefs = remember { context.getSharedPreferences("live", 0) }
+    val visibleUrl by rememberUpdatedState(current)
+    val report by rememberUpdatedState(onStatus)
+    var scanning by remember { mutableStateOf(false) }
+    var manual by remember { mutableIntStateOf(0) }
+    if (scanning) {
+        AndroidView(factory = { surface }, modifier = Modifier.size(4.dp).alpha(0.01f))
     }
-    LaunchedEffect(Unit) {
-        focus.requestFocus()
-        try {
-            val rounds = TuningCatalog.rounds(fetchCandidates(), quick)
-            val player = ExoPlayer.Builder(context).build()
-            try {
-                player.volume = 0f
-                player.setVideoTextureView(preview)
-                val accepted = mutableSetOf<String>()
-                for (round in rounds) {
-                    for (item in round) {
-                        ensureActive()
-                        val key = if (quick) TuningCatalog.network(item.title) ?: continue else item.title
-                        if (target != null && key != target) continue
-                        if (key in accepted || found.any { it.url == item.url }) continue
-                        title = item.title
-                        progress = if (quick) target ?: "Busca rápida" else "TV aberta"
-                        if (checkVideo(player, item)) {
-                            accepted.add(key)
-                            found = found + item
-                        }
-                    }
+    LaunchedEffect(enabled, refresh, lifecycle) {
+        if (!enabled && manual == refresh) { report(""); return@LaunchedEffect }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                val state = model.state.first { !it.busy }
+                if (state.locked) { report("Não foi possível abrir a lista"); return@repeatOnLifecycle }
+                val saved = state.library.stations.filter { it.tuned }
+                val now = System.currentTimeMillis()
+                val last = prefs.getLong("lastComplete", 0L)
+                if (manual == refresh && !needsUpdate(now, last, saved.isNotEmpty())) {
+                    report("")
+                    delay((REFRESH_MS - (now - last)).coerceIn(1000L, REFRESH_MS))
+                    continue
                 }
-            } finally {
-                player.clearVideoTextureView(preview)
-                player.release()
-            }
-            ensureActive()
-            if (found.isNotEmpty()) onDone(found) else {
-                title = "Nenhum sinal confirmado. A busca anterior foi preservada."
-                failed = true
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            title = "Busca interrompida. Confira a internet e tente novamente."
-            failed = true
-        }
-    }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-        Text(if (failed) title else "Sintonizando  ·  " + title, style = MaterialTheme.typography.titleLarge)
-        if (!failed && found.isNotEmpty()) Text(found.takeLast(3).joinToString("   /   ") { it.title }, color = MaterialTheme.colorScheme.primary)
-        if (!failed) {
-            Text(progress + "   •   Com vídeo: " + found.size)
-            AndroidView(factory = { preview }, update = { it.keepScreenOn = true }, modifier = Modifier.weight(1f, fill = false)
-                .widthIn(max = 420.dp).aspectRatio(16f / 9f))
-            LinearProgressIndicator()
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(modifier = Modifier.focusRequester(focus), onClick = cancel) {
-                Text(if (failed) "Voltar" else "Cancelar")
-            }
-            if (!failed && found.isNotEmpty()) {
-                OutlinedButton(onClick = { onDone(found) }) { Text("Salvar encontrados e sair") }
+                manual = refresh
+                report(if (saved.isEmpty()) "Buscando canais" else "Atualizando canais")
+                val found = mutableListOf<Station>()
+                var success = false
+                try {
+                    val sources = fetchCandidates()
+                    check(sources.groups.isNotEmpty())
+                    scanning = true
+                    withTimeout(6000) { while (!surface.isAvailable) delay(80) }
+                    val player = ExoPlayer.Builder(context).build()
+                    try {
+                        player.volume = 0f
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                            .setMaxVideoSize(854, 480).build()
+                        player.setVideoTextureView(surface)
+                        val rounds = TuningCatalog.rounds(sources.groups, false)
+                        val attempts = (TuningCatalog.rounds(sources.groups, true).take(2) + rounds)
+                            .flatten().distinctBy { it.url }
+                        for (station in attempts) {
+                            ensureActive()
+                            if (found.any { it.title == station.title || it.url == station.url }) continue
+                            val matched = runCatching { checkVideo(player, station) }
+                            ensureActive()
+                            if (matched.getOrDefault(false)) {
+                                found.add(station)
+                                model.recordSignals(found.toList(), false)
+                                report("Atualizando canais")
+                            }
+                            delay(100)
+                        }
+                    } finally {
+                        player.clearVideoTextureView(surface)
+                        player.release()
+                    }
+                    val watching = saved.firstOrNull { it.url == visibleUrl }
+                    val clean = sources.complete && (saved.isEmpty() || found.size * 2 >= saved.size) &&
+                        (watching == null || found.any { it.title == watching.title })
+                    if (found.isNotEmpty() && model.recordSignals(found, clean)) {
+                        success = true
+                        prefs.edit().putLong("lastComplete", System.currentTimeMillis()).apply()
+                    }
+                } catch (e: CancellationException) {
+                    ensureActive()
+                } catch (_: Exception) {
+                    // Retry quietly with the previous library intact.
+                } finally {
+                    scanning = false
+                }
+                report(if (success) "" else if (saved.isEmpty()) "Tentando novamente" else "Lista salva")
+                if (!enabled) return@repeatOnLifecycle
+                delay(if (success) REFRESH_MS else if (saved.isEmpty()) 60000L else 15L * 60000)
             }
         }
     }
