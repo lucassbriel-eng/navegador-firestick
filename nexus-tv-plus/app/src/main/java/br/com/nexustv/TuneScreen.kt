@@ -36,9 +36,9 @@ private fun downloadList(url: String): String {
 }
 
 private suspend fun fetchCandidates() = coroutineScope {
-    val raw = listOf(TuningCatalog.alternate, TuningCatalog.source).map { address ->
+    val raw = listOf(TuningCatalog.source, TuningCatalog.alternate, TuningCatalog.regional).map { address ->
         async(Dispatchers.IO) { runCatching { downloadList(address) }.getOrDefault("") }
-    }.awaitAll().joinToString("\n")
+    }.awaitAll().filter { withContext(Dispatchers.Default) { TuningCatalog.eligible(it) } }.joinToString("\n")
     withContext(Dispatchers.Default) { TuningCatalog.candidates(raw).also { check(it.isNotEmpty()) } }
 }
 
@@ -71,7 +71,7 @@ private suspend fun checkVideo(player: ExoPlayer, station: Station): Boolean {
 }
 
 @Composable
-fun TuneScreen(quick: Boolean, onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
+fun TuneScreen(quick: Boolean, target: String?, onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val preview = remember { TextureView(context) }
@@ -99,9 +99,10 @@ fun TuneScreen(quick: Boolean, onDone: (List<Station>) -> Unit, cancel: () -> Un
                     for (item in round) {
                         ensureActive()
                         val key = if (quick) TuningCatalog.network(item.title) ?: continue else item.title
+                        if (target != null && key != target) continue
                         if (key in accepted || found.any { it.url == item.url }) continue
                         title = item.title
-                        progress = if (quick) "Busca rápida" else "TV aberta"
+                        progress = if (quick) target ?: "Busca rápida" else "TV aberta"
                         if (checkVideo(player, item)) {
                             accepted.add(key)
                             found = found + item

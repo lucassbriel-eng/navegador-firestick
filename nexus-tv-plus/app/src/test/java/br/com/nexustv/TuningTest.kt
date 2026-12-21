@@ -8,10 +8,10 @@ class TuningTest {
     private val example = "https://tv.invalid/live.m3u8"
 
     @Test fun filtersByIdentifier() {
-        val list = listOf("TVSenado", "TVCamara", "TVAparecida", "RedeVida", "RedeMinas")
+        val list = listOf("TVSenado", "TVCamara", "TVAparecida", "RedeVida", "RedeMinas", "BandMinas", "TVCultura")
             .joinToString("") { entry(it, example) }
         val result = TuningCatalog.candidates(list).single().single()
-        assertEquals("Rede Minas", result.title)
+        assertEquals("TV Cultura", result.title)
         assertTrue(result.tuned)
     }
 
@@ -42,5 +42,18 @@ class TuningTest {
             assertFalse(channel.accepts(channel.url.replace("https:", "http:")))
             assertFalse(channel.accepts("https://other.invalid/"))
         }
+    }
+
+    @Test fun requiresEveryPriorityNetworkPerSource() {
+        val two = entry("Globorj", example) + entry("SBTNacional", example)
+        assertFalse(TuningCatalog.eligible(two))
+        assertTrue(TuningCatalog.eligible(two + entry("Record", example)))
+    }
+
+    @Test fun omittedAffiliatesCannotReappear() {
+        val rows = listOf("REDE MINAS HD", "Band Minas", "Band MG", "Band Rio", "Band")
+            .mapIndexed { i, name -> Station(name, "https://tv.invalid/$i.m3u8") }
+        assertEquals(listOf("Band Rio", "Band"), lineup(Library(rows)).filter { it.station != null }.map { it.title })
+        assertTrue(TuningCatalog.candidates(entry("Band", "https://tv.invalid/band-minas.m3u8")).isEmpty())
     }
 }

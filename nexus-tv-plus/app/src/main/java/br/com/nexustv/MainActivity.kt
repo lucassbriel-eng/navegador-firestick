@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val Ink = Color(0xFF090D17)
-private val Panel = Color(0xFF18263D)
-private val Mint = Color(0xFF70F6CD)
-private val Soft = Color(0xFFB6C7DD)
+private val Ink = Color(0xFF210712)
+private val Panel = Color(0xFF572035)
+private val Mint = Color(0xFFFF9BA5)
+private val Soft = Color(0xFFEBCDD4)
 val demo = Station("Teste local", "asset:///teste.mp4")
 class MainActivity : ComponentActivity() {
     var routeKey: ((android.view.KeyEvent) -> Boolean)? = null

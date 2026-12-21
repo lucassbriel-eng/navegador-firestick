@@ -86,7 +86,7 @@ fun LiveSurface(service: Service, play: Boolean, retry: Int, status: (String) ->
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         AndroidView(factory = { texture }, modifier = Modifier.aspectRatio(ratio))
         if (waiting || problem) {
-            Column(Modifier.fillMaxSize().background(Color(0xFF101725)).padding(16.dp),
+            Column(Modifier.fillMaxSize().background(Color(0xFF250B16)).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 if (problem) {
                     Text("Sinal indisponível", color = Color.White)

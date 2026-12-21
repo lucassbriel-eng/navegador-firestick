@@ -33,6 +33,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     var cursor by remember { mutableIntStateOf(0) }
     var scan by remember { mutableStateOf<Boolean?>(null) }
     var ask by remember { mutableStateOf<Boolean?>(null) }
+    var target by remember { mutableStateOf<String?>(null) }
     var settings by remember { mutableStateOf(false) }
     var demoMode by remember { mutableStateOf(false) }
     var pointer by remember { mutableStateOf(false) }
@@ -60,7 +61,11 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     }
     val quickRow = pane == 0 && query.isBlank()
     val start = if (quickRow) 1 else 0
-    val count = visible.size + start
+    val missing = if (quickRow) TuningCatalog.networks.filter { net ->
+        channels.none { TuningCatalog.network(it.title) == net }
+    } else emptyList()
+    val count = visible.size + start + missing.size
+    fun searchNetwork(net: String? = null) { target = net; ask = true }
     fun reveal() { info = true; counter++ }
     fun tune(item: Service) {
         if (selected == item.key && status in listOf("Sinal indisponível", "Encerrado")) retry++
@@ -71,6 +76,13 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         guide = false
         digits = ""
         reveal()
+    }
+    fun preview(item: Service) {
+        if (item.key == selected) { tune(item); return }
+        tune(item)
+        guide = true
+        info = false
+        cursor = visible.indexOf(item) + start
     }
     fun showGuide() {
         pointer = false
@@ -100,8 +112,9 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     var topFocus by remember { mutableIntStateOf(0) }
     fun choose(pos: Int) {
         if (pos < 0) tab(topFocus)
-        else if (quickRow && pos == 0) ask = true
-        else visible.getOrNull(pos - start)?.let { tune(it) }
+        else if (quickRow && pos == 0) searchNetwork()
+        else if (pos >= visible.size + start) missing.getOrNull(pos - visible.size - start)?.let { searchNetwork(it) }
+        else visible.getOrNull(pos - start)?.let { preview(it) }
     }
     fun key(e: K): Boolean {
         val down = e.action == K.ACTION_DOWN
@@ -133,7 +146,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                     } else { cursor = -1; topFocus = pane }
                 }
                 K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if (down && e.repeatCount == 0) choose(cursor)
-                K.KEYCODE_MENU -> if (down) settings = true
+                K.KEYCODE_MENU -> if (down) find = true
                 else -> return false
             }
         } else {
@@ -167,7 +180,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     }
     LaunchedEffect(pending, channels, state.busy) {
         if (!state.busy && pending != null) {
-            channels.firstOrNull { it.key == pending }?.let { tune(it) }
+            channels.firstOrNull { it.key == pending }?.let { preview(it) }
             pending = null
         }
     }
@@ -190,10 +203,10 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     if (demoMode) { Video(demo) { demoMode = false }; return }
     val running = scan
     if (running != null) {
-        TuneScreen(running, onDone = {
+        TuneScreen(running, target, onDone = {
             pane = 0; query = ""; scan = null
             pending = it.first().url
-            model.saveScanned(it, running)
+            model.saveScanned(it, running, target)
         }, cancel = { scan = null })
         return
     }
@@ -206,7 +219,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             if (state.message.isNotBlank()) Text(state.message, color = Sea)
             if (state.locked) Action("Tentar abrir novamente") { model.reload() }
             Action("Sintonizar toda a TV aberta", enabled = !state.busy && !state.locked) {
-                settings = false; ask = false
+                settings = false; target = null; ask = false
             }
             Action("Teste local de imagem e som") { demoMode = true }
             HorizontalDivider(color = Rail)
@@ -218,9 +231,10 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         val quick = ask == true
         AlertDialog(
             onDismissRequest = { ask = null },
-            title = { Text(if (quick) "Globo, SBT e Record" else "Buscar todos os canais") },
-            text = { Text("O app consulta duas listas do GitHub e testa vídeos pela sua conexão. Use apenas sinais que você pode acessar. " +
-                if (quick) "A busca substitui os sinais dessas três redes pelo primeiro vídeo disponível de cada uma. A disponibilidade varia por região."
+            title = { Text(target ?: if (quick) "Globo, SBT e Record" else "Buscar todos os canais") },
+            text = { Text("O app consulta três listas do GitHub e testa vídeos pela sua conexão. Use apenas sinais que você pode acessar. " +
+                if (target != null) "A busca atualiza apenas essa rede se encontrar vídeo."
+                else if (quick) "A busca substitui os sinais dessas três redes pelo primeiro vídeo disponível de cada uma. A disponibilidade varia por região."
                 else "Cada novo resultado substitui o lote anterior de sintonia. Suas importações manuais são mantidas.") },
             confirmButton = { Button(enabled = !state.busy && !state.locked, onClick = { ask = null; scan = quick }) { Text("Sintonizar") } },
             dismissButton = { TextButton(onClick = { ask = null }) { Text("Cancelar") } }
@@ -240,42 +254,54 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night).safeDrawingPadding()) {
-        val wide = maxWidth >= 620.dp && maxWidth > maxHeight
-        val side = if (wide) (maxWidth * .39f).coerceAtMost(470.dp) else maxWidth
-        val pad = if (wide) 24.dp else 16.dp
-        val top = if (wide) 76.dp else 100.dp
-        val previewWidth = if (wide) maxWidth - side - pad * 2 else maxWidth - pad * 2
-        val previewHeight = minOf(previewWidth * 9 / 16, (maxHeight - top - 92.dp).coerceAtLeast(72.dp),
-            if (wide) maxHeight else maxHeight * .31f)
-        val stage = if (guide) Modifier.offset(if (wide) side + pad else pad, top)
-            .size(previewWidth, previewHeight).clip(RoundedCornerShape(18.dp)) else Modifier.fillMaxSize()
-        if (guide) {
-            Column(Modifier.fillMaxSize()) {
-                Masthead(wide, pane, if (cursor < 0) topFocus else -1, top) { topFocus = it; tab(it) }
-                if (!wide) Spacer(Modifier.height(previewHeight + 12.dp))
-                Column(Modifier.width(side).weight(1f).padding(start = pad, end = if (wide) 0.dp else pad)) {
-                    if (state.message.isNotBlank() && (state.locked || state.message.contains("não"))) Text(state.message, color = Sea)
-                    if (query.isNotBlank()) Text("Busca  ·  " + query, color = Fog)
-                    LazyColumn(Modifier.weight(1f), state = listState, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if (quickRow) item { SearchTile(cursor == 0) { cursor = 0; ask = true } }
-                        itemsIndexed(visible, key = { _, item -> item.key }) { i, item ->
-                            ChannelLine(item, channels.indexOf(item) + 1, cursor == i + start,
-                                item.key == selected, item.key in starred, { cursor = i + start; tune(item) }, { star(item) })
-                        }
-                        if (count == 0) item {
-                            Text(if (query.isEmpty()) "Marque a estrela de um canal para vê-lo aqui." else "Nenhum canal encontrado.",
-                                color = Fog, modifier = Modifier.padding(vertical = 16.dp))
-                        }
+        val wide = maxWidth >= 580.dp && maxWidth > maxHeight
+        val pad = if(wide) 24.dp else 13.dp
+        val gap = if(wide) 20.dp else 10.dp
+        val top = if(maxHeight < 400.dp) 80.dp else 101.dp
+        val bottom = if(wide) 19.dp else 0.dp
+        val side = if(wide) (maxWidth * .335f).coerceIn(214.dp,500.dp) else maxWidth-pad*2
+        val left = if(wide) side+pad+gap else pad
+        val previewWidth = maxWidth-left-pad
+        val cap = if(wide || maxHeight >= 530.dp) 42.dp else 0.dp
+        val previewHeight = if(wide) minOf(previewWidth*9/16, (maxHeight-top-bottom-cap).coerceAtLeast(60.dp))
+            else minOf(previewWidth*9/16, maxHeight*.29f)
+        val listTop = if(wide) top else top+previewHeight+cap+gap
+        val expand = { if(channel==null) searchNetwork() else tune(channel) }
+        val stage = if(guide) Modifier.offset(left,top).size(previewWidth,previewHeight) else Modifier.fillMaxSize()
+        if(guide) {
+            Atmosphere()
+            Masthead(wide,pane,if(cursor < 0) topFocus else -1,top) { topFocus=it;tab(it) }
+            Column(Modifier.offset(pad,listTop).width(side).height((maxHeight-listTop-bottom).coerceAtLeast(1.dp))) {
+                Box(Modifier.fillMaxWidth().height(36.dp).background(Color(0x55330914)),contentAlignment=Alignment.Center) {
+                    Text(if(query.isNotEmpty()) "Busca  ·  " + query else if(pane==1) "Favoritos" else "Lista de canais",
+                        color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp,maxLines=1)
+                }
+                if(state.message.isNotBlank() && (state.locked || state.message.contains("não"))) Text(state.message,color=Sea)
+                LazyColumn(Modifier.fillMaxWidth().weight(1f).background(Color(0x5E2A0411)),state=listState,
+                    verticalArrangement=Arrangement.spacedBy(1.dp)) {
+                    if(quickRow) item { SearchTile(cursor==0,null) { cursor=0;searchNetwork() } }
+                    itemsIndexed(visible,key={ _,item -> item.key }) { i,item ->
+                        ChannelLine(item,channels.indexOf(item)+1,cursor==i+start,item.key==selected,item.key in starred,
+                            {cursor=i+start;preview(item)},{star(item)})
                     }
-                    if (this@BoxWithConstraints.maxHeight > 380.dp) Text(if (wide) "↑ ↓  Navegar      OK  Assistir      →  Favoritar"
-                        else "Toque no canal para assistir", color = Fog, fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 12.dp))
+                    itemsIndexed(missing) { i,net ->
+                        val pos=visible.size+start+i
+                        SearchTile(cursor==pos,net) { cursor=pos;searchNetwork(net) }
+                    }
+                    if(count==0) item {
+                        Text(if(query.isEmpty()) "Marque uma estrela para ver o canal aqui." else "Nenhum canal encontrado.",
+                            color=Fog,modifier=Modifier.padding(14.dp))
+                    }
+                }
+                if(wide && this@BoxWithConstraints.maxHeight > 385.dp) {
+                    Text("MENU  Buscar     OK  Assistir     →  Favoritar",color=Color.White,fontSize=12.sp,
+                        maxLines=1,modifier=Modifier.padding(vertical=6.dp))
                 }
             }
         }
         Box(stage.background(Color.Black)) {
             if (channel == null) {
-                Welcome { ask = true }
+                Welcome { searchNetwork() }
             } else if (channel.web != null) {
                 key(channel.key, retry) { OfficialPlayer(channel.web, !guide) { selected = null; guide = true } }
             } else {
@@ -283,12 +309,12 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             }
             if (channel != null && guide) Box(Modifier.fillMaxSize().clickable { tune(channel) })
         }
-        if (guide && wide) {
-            Column(Modifier.offset(side + pad, top + previewHeight + 12.dp).width(previewWidth)) {
-                Text(channel?.title ?: "Sua TV, no controle", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(if (channel == null) "Sintonize pela internet ou escolha uma emissora na lista."
-                    else "OK  Tela cheia    ·    ↑ ↓  Trocar canal    ·    Voltar  Guia", color = Fog, fontSize = 13.sp)
+        if(guide) {
+            if(cap > 0.dp) Box(Modifier.offset(left,top+previewHeight).size(previewWidth,cap)) {
+                Caption(channel,status,expand)
             }
+            Box(Modifier.offset(left,top).size(previewWidth,previewHeight+cap)
+                .border(1.dp,Color(0xBCFFD9AE)))
         }
         if (!guide && channel != null) {
             if (pointer) Text("Cursor  ·  Voltar para sair", color = Sea, modifier = Modifier.align(Alignment.TopEnd)

@@ -1,4 +1,4 @@
-name: NEXUS TV+ Android
+name: TV Aberta Android
 on:
   push:
     paths:
@@ -20,12 +20,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Testar e compilar NEXUS TV+
+      - name: Testar e compilar TV Aberta
         working-directory: nexus-tv-plus
         run: gradle --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: nexus-tv-plus-debug
+          name: tv-aberta-debug
           path: nexus-tv-plus/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Verificar assinatura, versão e gerar resumo
@@ -39,25 +39,25 @@ jobs:
           grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
   preview:
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-nexus-0.3.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.4.0]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: nexus-tv-plus-debug
+          name: tv-aberta-debug
       - name: Disponibilizar o APK de teste sem ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mv app-debug.apk NEXUS-TV-Plus-0.3.0.apk
-          sha256sum NEXUS-TV-Plus-0.3.0.apk > SHA256SUMS.txt
-          gh release create nexus-tv-plus-v0.3.0 NEXUS-TV-Plus-0.3.0.apk SHA256SUMS.txt \
+          mv app-debug.apk TV-Aberta-0.4.0.apk
+          sha256sum TV-Aberta-0.4.0.apk > SHA256SUMS.txt
+          gh release create tv-aberta-v0.4.0 TV-Aberta-0.4.0.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "NEXUS TV+ 0.3.0 • Guia ao vivo (teste)" \
-            --notes "APK Android de depuração. NEXUS TV+ Live instala em paralelo à versão 0.2. Guia com prévia, troca por setas, favoritos e busca rápida local de Globo, SBT e Record. Disponibilidade sujeita à fonte, ao aparelho e à região."
+            --title "TV Aberta 0.4.0 • Guia ao vivo (teste)" \
+            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Guia com prévia, troca por setas, favoritos e busca rápida local de Globo, SBT e Record. Disponibilidade sujeita à fonte, ao aparelho e à região."
   navigation:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]')
     runs-on: ubuntu-latest
@@ -102,4 +102,4 @@ jobs:
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/test-navigation.sh
+          bash scripts/test-navigation.sh || { adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }

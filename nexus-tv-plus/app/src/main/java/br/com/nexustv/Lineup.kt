@@ -10,7 +10,7 @@ data class Service(val title: String, val station: Station? = null, val web: Cha
 }
 
 fun lineup(library: Library): List<Service> {
-    val stations = library.stations.sortedBy {
+    val stations = library.stations.filterNot { TuningCatalog.excluded(it.title) || TuningCatalog.excluded(it.url) }.sortedBy {
         when (TuningCatalog.network(it.title)) {
             "Globo" -> 0
             "SBT" -> 1

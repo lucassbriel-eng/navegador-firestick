@@ -14,6 +14,4 @@ data class Channel(val name: String, val info: String, val url: String, val embe
 // Only first-party players and official viewing pages. No stream extraction.
 val openTv = listOf(
     Channel("TV Cultura", "Cultura e educação", "https://culturaplay.tvcultura.com.br/channels/14/embed", true),
-    Channel("Rede Minas", "Minas Gerais", "https://redeminas.tv/aovivo/"),
-    Channel("Band Minas", "Minas Gerais", "https://www.band.com.br/ao-vivo/band-minas-gerais")
 )

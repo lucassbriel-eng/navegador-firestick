@@ -124,10 +124,10 @@ class LibraryModel(private val application: Application) : AndroidViewModel(appl
         LibraryState(library, message = "Importação concluída. Itens HTTPS processados: " + items.size)
     }
 
-    fun saveScanned(items: List<Station>, quick: Boolean = false) = transact { before ->
+    fun saveScanned(items: List<Station>, quick: Boolean = false, target: String? = null) = transact { before ->
         check(!current.value.locked)
         val keep = if (quick) before.stations.filter { old ->
-            old.tuned && TuningCatalog.network(old.title) == null
+            old.tuned && (if (target == null) TuningCatalog.network(old.title) == null else TuningCatalog.network(old.title) != target)
         } else emptyList()
         val result = before.replaceTuned(items + keep)
         storage.save(result)

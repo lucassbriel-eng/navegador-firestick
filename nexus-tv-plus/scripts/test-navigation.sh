@@ -3,7 +3,8 @@
 set -eu
 case "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" in 1) ;; *) exit 1 ;; esac
 check_screen() {
-    sleep 2
+    sleep 3
+    adb shell rm -f /sdcard/guide.xml
     adb shell uiautomator dump /sdcard/guide.xml
     adb exec-out cat /sdcard/guide.xml > /tmp/guide.xml
     python3 - "$1" <<'PY'
@@ -16,15 +17,20 @@ PY
 }
 adb shell wm size 1280x720
 adb shell wm density 213
-adb shell am start -W -n br.com.nexustv.live/br.com.nexustv.MainActivity
+adb shell am start -W -n br.com.tvaberta.guia/br.com.nexustv.MainActivity
+sleep 3
 check_screen 'Sintonizar canais'
 adb shell input keyevent KEYCODE_DPAD_CENTER
+sleep 1
+adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
 check_screen 'Cancelar'
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
 check_screen '★'
-adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT
+sleep 1
+adb shell input keyevent KEYCODE_DPAD_CENTER
 check_screen 'TV Cultura'
 adb shell input keyevent KEYCODE_BACK
 adb shell wm size 720x1280

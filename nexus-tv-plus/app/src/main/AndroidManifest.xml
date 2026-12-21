@@ -3,11 +3,11 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <application
-        android:label="NEXUS TV+ Live"
+        android:label="TV Aberta"
         android:allowBackup="false"
         android:icon="@drawable/nexus"
         android:banner="@drawable/banner"
-        android:theme="@style/NexusTheme"
+        android:theme="@style/TvTheme"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden" android:exported="true">
             <intent-filter>
