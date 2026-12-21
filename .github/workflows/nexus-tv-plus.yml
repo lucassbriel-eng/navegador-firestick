@@ -96,10 +96,14 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd nexus -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -camera-back none > /tmp/emu.log 2>&1 &
           pid=$!
           cd nexus-tv-plus
+          # Instrument the disposable emulator build only. Log guide state and D-pad events, never list contents.
+          src=app/src/main/java/br/com/nexustv
+          sed -i '/val handler = routeKey/a\        if (event.keyCode in 19..23) android.util.Log.i("TvNavigation", "Dpad=" + event.keyCode + " action=" + event.action + " handler=" + (handler != null))' "$src/MainActivity.kt"
+          sed -i '/val activate = e.action/a\        android.util.Log.i("TvNavigation", "active=" + activate + " row=" + cursor + " confirmation=" + (ask != null))' "$src/Television.kt"
           gradle --no-daemon assembleDebug
           kill -0 "$pid" || { tail -50 /tmp/emu.log; exit 1; }
           timeout 90 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
-          bash scripts/test-navigation.sh || { adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }
+          bash scripts/test-navigation.sh || { adb logcat -d -s TvNavigation:I; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }

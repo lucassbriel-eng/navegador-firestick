@@ -124,11 +124,12 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     fun remote(e: K): Boolean {
         val down = e.action == K.ACTION_DOWN
         val code = e.keyCode
+        val activate = e.action == K.ACTION_UP && !e.isCanceled
         if (ask != null) {
             when(code) {
                 K.KEYCODE_DPAD_LEFT, K.KEYCODE_DPAD_UP -> if(down) cancelSelected=false
                 K.KEYCODE_DPAD_RIGHT, K.KEYCODE_DPAD_DOWN -> if(down) cancelSelected=true
-                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(down && e.repeatCount==0) {
+                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(activate) {
                     if(cancelSelected) ask=null else confirmScan()
                 }
                 else -> return false
@@ -161,7 +162,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                         visible.getOrNull(cursor - start)?.let { star(it) }
                     } else { cursor = -1; topFocus = pane }
                 }
-                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if (down && e.repeatCount == 0) choose(cursor)
+                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if (activate) choose(cursor)
                 K.KEYCODE_MENU -> if (down) find = true
                 else -> return false
             }
@@ -169,7 +170,8 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             when (code) {
                 K.KEYCODE_DPAD_UP, K.KEYCODE_MEDIA_NEXT -> if (down) step(1)
                 K.KEYCODE_DPAD_DOWN, K.KEYCODE_MEDIA_PREVIOUS -> if (down) step(-1)
-                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER, K.KEYCODE_MENU, K.KEYCODE_DPAD_LEFT ->
+                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if (activate) showGuide()
+                K.KEYCODE_MENU, K.KEYCODE_DPAD_LEFT ->
                     if (down && e.repeatCount == 0) showGuide()
                 K.KEYCODE_DPAD_RIGHT, K.KEYCODE_INFO -> if (down) reveal()
                 K.KEYCODE_MEDIA_PLAY_PAUSE, K.KEYCODE_MEDIA_PLAY, K.KEYCODE_MEDIA_PAUSE -> {
@@ -188,10 +190,9 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
         return true
     }
-    val keyHandler by rememberUpdatedState<(K) -> Boolean> { remote(it) }
     val blocked = scan != null || settings || demoMode || find
-    DisposableEffect(blocked, activity) {
-        if (!blocked) activity.routeKey = { keyHandler(it) }
+    SideEffect { activity.routeKey = if (blocked) null else { event -> remote(event) } }
+    DisposableEffect(activity) {
         onDispose { activity.routeKey = null }
     }
     LaunchedEffect(pending, channels, state.busy) {

@@ -23,7 +23,7 @@ adb shell am start -W -n br.com.tvaberta.guia/br.com.nexustv.MainActivity
 sleep 3
 check_screen 'Sintonizar canais'
 if grep -Eq "Band Minas|Rede Minas" /tmp/guide.xml; then exit 1; fi
-adb shell input dpad keyevent 23
+adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 1
 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
 check_screen 'Cancelar'
@@ -33,7 +33,7 @@ adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
 check_screen '★'
 adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT
 sleep 1
-adb shell input dpad keyevent 23
+adb shell input keyevent KEYCODE_DPAD_CENTER
 check_screen 'TV Cultura'
 if grep -q "Sintonizar canais" /tmp/guide.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK

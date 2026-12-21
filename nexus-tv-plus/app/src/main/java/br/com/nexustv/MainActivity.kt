@@ -43,12 +43,17 @@ private val Soft = Color(0xFFEBCDD4)
 val demo = Station("Teste local", "asset:///teste.mp4")
 class MainActivity : ComponentActivity() {
     var routeKey: ((android.view.KeyEvent) -> Boolean)? = null
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
-        routeKey?.invoke(event) == true || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val handler = routeKey
+        if (handler != null && handler(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
+            // Avoid spending the first directional key leaving touch mode.
+            if (window.decorView.isInTouchMode) window.decorView.requestFocusFromTouch()
             val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
