@@ -20,11 +20,16 @@ fun lineup(library: Library): List<Service> {
     }
     val native = stations.map { Service(it.title, station = it) }
     return native + openTv.filter { ch ->
-        native.none { it.title.equals(ch.name, ignoreCase = true) }
+        native.none { it.key == ch.url || it.title.equals(ch.name, ignoreCase = true) }
     }.map { Service(it.name, web = it) }
 }
 
 fun nextIndex(index: Int, delta: Int, count: Int): Int {
     require(count > 0)
     return ((index + delta) % count + count) % count
+}
+
+fun zapPool(channels: List<Service>, current: Service?): List<Service> {
+    val direct = channels.filter { it.station != null }
+    return if (current?.station != null && direct.size >= 2) direct else channels
 }

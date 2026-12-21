@@ -146,7 +146,7 @@ fun ChannelLine(item: Service, number: Int, active: Boolean, selected: Boolean, 
         .clickable(onClick = pick).padding(start = 12.dp, end = 4.dp).heightIn(min = 61.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(number.toString().padStart(2, '0'), color = if (active || selected) Sea else Fog,
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(34.dp))
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(if (number > 999) 44.dp else 34.dp))
         if (selected) {
             Row(Modifier.width(23.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(9,17,12).forEach { Box(Modifier.size(3.dp,it.dp).background(Sea, CircleShape)) }

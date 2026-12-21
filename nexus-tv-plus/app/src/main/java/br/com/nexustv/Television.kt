@@ -80,7 +80,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         cursor = channel?.let { visible.indexOf(it) + start }?.coerceAtLeast(-1) ?: 0
     }
     fun step(delta: Int) {
-        val pool = if (pane == 1 && visible.isNotEmpty()) visible else channels
+        val pool = if (pane == 1 && visible.isNotEmpty()) visible else zapPool(channels, channel)
         val idx = pool.indexOf(channel)
         tune(pool[nextIndex(if (idx < 0) 0 else idx, delta, pool.size)])
     }
@@ -220,7 +220,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             onDismissRequest = { ask = null },
             title = { Text(if (quick) "Globo, SBT e Record" else "Buscar todos os canais") },
             text = { Text("O app consulta duas listas do GitHub e testa vídeos pela sua conexão. Use apenas sinais que você pode acessar. " +
-                if (quick) "A sintonia salva o primeiro sinal com vídeo de cada rede. A disponibilidade varia por região."
+                if (quick) "A busca substitui os sinais dessas três redes pelo primeiro vídeo disponível de cada uma. A disponibilidade varia por região."
                 else "Cada novo resultado substitui o lote anterior de sintonia. Suas importações manuais são mantidas.") },
             confirmButton = { Button(enabled = !state.busy && !state.locked, onClick = { ask = null; scan = quick }) { Text("Sintonizar") } },
             dismissButton = { TextButton(onClick = { ask = null }) { Text("Cancelar") } }

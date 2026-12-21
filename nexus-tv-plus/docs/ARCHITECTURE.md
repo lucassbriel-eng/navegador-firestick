@@ -7,7 +7,9 @@ O módulo app reúne a primeira implementação em Kotlin. A Activity abre o Com
 | MainActivity.kt | Navegação, busca, seleção de arquivo, entrada manual e confirmação de exclusão. |
 | Playlist.kt | Regras Kotlin de importação e mesclagem, independentes da interface. |
 | LibraryModel.kt | Estado, operações de biblioteca, serialização e arquivo criptografado. |
-| Video.kt | Integração entre Compose, PlayerView, ciclo de vida e Media3 ExoPlayer. |
+| Television.kt, Guide.kt e Lineup.kt | Controle direcional, guia adaptativo, numeração e seleção. |
+| Video.kt, LiveSurface.kt e OfficialPlayer.kt | Diagnóstico local, vídeo nativo e players das emissoras. |
+| TuningCatalog.kt e TuneScreen.kt | Seleção, rodadas por rede e verificação de vídeo local. |
 
 ## Evolução prevista
 

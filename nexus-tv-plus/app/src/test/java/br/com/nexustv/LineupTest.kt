@@ -28,4 +28,10 @@ class LineupTest {
         val raw = entry("RecordNews","rn") + entry("SBTNews","sn") + entry("RedeVida","rv")
         assertTrue(TuningCatalog.candidates(raw).isEmpty())
     }
+
+    @Test fun channelKeysKeepNativePlayerOpen() {
+        val all = lineup(Library(listOf(Station("A", "https://test.invalid/a"), Station("B", "https://test.invalid/b"))))
+        assertEquals(listOf("A", "B"), zapPool(all, all.first()).map { it.title })
+        assertEquals(all, zapPool(all, all.last()))
+    }
 }

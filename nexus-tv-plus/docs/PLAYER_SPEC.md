@@ -1,14 +1,7 @@
-# Player interno
+# Player ao vivo
 
-A seleção de uma estação abre uma instância do Media3 ExoPlayer ligada a PlayerView. A mídia de teste vem dos assets. As entradas do usuário apontam para HTTPS. Os módulos de HLS e DASH estão incluídos, além da reprodução progressiva. A seleção do formato depende do endereço e do conteúdo entregue. Validar MP4, HLS/M3U8, MPEG-TS e DASH em cada aparelho.
+LiveSurface usa uma instância do Media3 ExoPlayer com TextureView. O guia e a tela cheia compartilham essa mesma superfície. Trocas rápidas entre itens nativos cancelam a preparação intermediária com intervalo de 125 ms. O tempo até a imagem depende do manifesto, buffer e conexão. O player pausa em segundo plano e é liberado ao deixar a tela de TV.
 
-## Estados e comandos
+A seta para cima avança e a seta para baixo retorna. Use OK para abrir o guia e os números para selecionar diretamente. Durante a navegação, o canal em reprodução permanece na prévia. No celular, arraste verticalmente para mudar de canal. Em uma falha, escolha outro canal ou selecione o mesmo no guia para tentar novamente.
 
-1. **Preparando** mostra indicador de espera. O usuário pode sair durante o carregamento.
-2. **Reproduzindo** usa os controles do PlayerView. A perda do primeiro plano pausa a reprodução.
-3. **Falha** mantém o usuário na tela, com mensagem genérica e nova tentativa manual.
-4. **Voltar** descarta a instância, remove observadores e retorna à interface.
-
-## Evolução
-
-Testar decodificação por hardware de SD a 4K, qualidade adaptativa, seleção de áudio, legendas internas e externas, buffer por classe de memória e zapping. Planejar miniplayer, retomada de VOD e preservação de posição ao girar o aparelho. Para troca automática, escolher só alternativas equivalentes da mesma origem autorizada, conforme a [política de fontes](SOURCE_POLICY.md).
+Os serviços web preservam os players de origem. Menu ou Play/Pause ativa o cursor no controle remoto, e Voltar sai do cursor. Ações no player da emissora podem ser necessárias. O vídeo local de diagnóstico mantém o PlayerView com os controles padrão. Qualidade real, legendas e codecs ainda exigem testes por aparelho.

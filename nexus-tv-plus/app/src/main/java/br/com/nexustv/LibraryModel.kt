@@ -127,7 +127,7 @@ class LibraryModel(private val application: Application) : AndroidViewModel(appl
     fun saveScanned(items: List<Station>, quick: Boolean = false) = transact { before ->
         check(!current.value.locked)
         val keep = if (quick) before.stations.filter { old ->
-            old.tuned && items.none { it.title == old.title }
+            old.tuned && TuningCatalog.network(old.title) == null
         } else emptyList()
         val result = before.replaceTuned(items + keep)
         storage.save(result)

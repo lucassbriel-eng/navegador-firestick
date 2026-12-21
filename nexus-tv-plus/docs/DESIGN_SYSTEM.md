@@ -1,11 +1,7 @@
-# Interface para TV e toque
+# Guia de TV e toque
 
-O fundo usa #080E19, os controles usam #18263D e o destaque usa #51EAD5. O foco recebe contorno branco de 2 dp. A estrela preenchida indica favorito mesmo sem cor. A interface usa cantos de 12 dp nos botões, margens laterais de 16 ou 32 dp e títulos de 22 a 32 sp.
+A interface Live usa fundo #090D17, faixas #192234, texto secundário #A4B2CA e foco verde #69F0C3. As linhas têm número, título, origem e estrela. Uma marca de três barras identifica o canal em exibição. A seleção pelo controle remoto tem contorno destacado.
 
-A largura de 640 dp muda as margens e o posicionamento da marca. O menu horizontal permite rolagem em telas estreitas. A grade futura deve preservar a ordem de navegação entre categorias e o último item ativo.
+Em modo paisagem a partir de 620 dp de largura, o guia usa duas colunas. O painel da esquerda ocupa até 39% da largura com limite de 470 dp. O vídeo fica à direita. Em retrato, a prévia passa para cima da lista. O painel de vídeo preserva a proporção original. Em tela cheia os comandos são temporários e podem ser exibidos novamente.
 
-## Verificação visual
-
-- Navegar pelas quatro abas com o direcional e repetir por toque. Verificar que foco e seleção continuam distinguíveis.
-- Validar nomes longos, teclado aberto, erro de importação, lista vazia e telas HD, Full HD e 4K.
-- Testar retorno do player, tamanho de fonte ampliado, leitores de tela e margens da TV. A acessibilidade e o retorno ao item anterior ainda precisam de validação.
+Verificar nomes longos, áreas seguras, foco, teclado, rotação com vídeo ativo, escala de fonte e acessibilidade no aparelho de destino. A grade mostra canais e origens. Ainda não existe programação por horário.
