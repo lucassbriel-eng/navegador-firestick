@@ -73,7 +73,7 @@ private fun Station.note(now:Long):String {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,ink.copy(alpha=.97f)))))
     }
 }
-@Composable fun Cinema(lib:Library,live:()->Unit,settings:()->Unit){
+@Composable fun Cinema(lib:Library,interact:()->Unit,live:()->Unit,settings:()->Unit){
     var page by rememberSaveable { mutableStateOf("Início") }
     var q by rememberSaveable { mutableStateOf("") }
     var play by remember { mutableStateOf<Station?>(null) }
@@ -94,7 +94,7 @@ private fun Station.note(now:Long):String {
     val request=remember {FocusRequester()}
     val scroll=rememberLazyListState()
     if(play!=null){Video(requireNotNull(play)){play=null};return}
-    LaunchedEffect(Unit){request.requestFocus()}
+    LaunchedEffect(Unit){withFrameNanos { };request.requestFocus()}
     LaunchedEffect(page,q){scroll.scrollToItem(0)}
     BackHandler(page!="Início"){page="Início";q=""}
     details?.let { s->
@@ -115,6 +115,7 @@ private fun Station.note(now:Long):String {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=pad),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                 sections.forEach { name ->
                     ChipTV(name,page==name,if(name=="Ao vivo")Modifier.focusRequester(request) else Modifier){
+                        interact()
                         when(name){"Ao vivo"->live();"Ajustes"->settings();else->{page=name;q=""}}
                     }
                 }
@@ -135,8 +136,8 @@ private fun Station.note(now:Long):String {
                             },Modifier.widthIn(max=560.dp),color=pale,maxLines=2,overflow=TextOverflow.Ellipsis)
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                 if(hero!=null){
-                                    ChipTV("▶  Assistir",true){play=hero}
-                                    ChipTV("Detalhes"){details=hero}
+                                    ChipTV("▶  Assistir",true){interact();play=hero}
+                                    ChipTV("Detalhes"){interact();details=hero}
                                 }else{
                                     ChipTV("▶  Ao vivo",true){live()}
                                     ChipTV("Minhas listas"){settings()}
@@ -151,7 +152,7 @@ private fun Station.note(now:Long):String {
                     LazyRow(contentPadding=PaddingValues(horizontal=pad,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                         items(sections.subList(2,9)){name->
                             var f by remember{mutableStateOf(false)}
-                            Box(Modifier.size(150.dp,86.dp).clip(RoundedCornerShape(14.dp)).onFocusChanged{f=it.isFocused}.clickable{page=name}
+                            Box(Modifier.size(150.dp,86.dp).clip(RoundedCornerShape(14.dp)).onFocusChanged{f=it.isFocused}.clickable{interact();page=name}
                                 .border(if(f)3.dp else 0.dp,if(f)Color.White else Color.Transparent,RoundedCornerShape(14.dp))){
                                 Art(Station(name,""),Modifier.fillMaxSize())
                                 Text(name,Modifier.align(Alignment.CenterStart).padding(14.dp),fontWeight=FontWeight.Bold,color=Color.White,fontSize=18.sp)
@@ -167,7 +168,7 @@ private fun Station.note(now:Long):String {
                                 var f by remember{mutableStateOf(false)}
                                 val shape=RoundedCornerShape(12.dp)
                                 Box(Modifier.size(if(page=="Jogos")244.dp else 154.dp,if(page=="Jogos")146.dp else 224.dp).clip(shape)
-                                    .onFocusChanged{f=it.isFocused}.clickable{details=s}.border(3.dp,if(f)Color.White else Color.Transparent,shape)){
+                                    .onFocusChanged{f=it.isFocused}.clickable{interact();details=s}.border(3.dp,if(f)Color.White else Color.Transparent,shape)){
                                     Art(s,Modifier.fillMaxSize())
                                     Column(Modifier.align(Alignment.BottomStart).padding(12.dp)){
                                         Text(s.title,fontWeight=FontWeight.Bold,color=Color.White,maxLines=3,overflow=TextOverflow.Ellipsis)

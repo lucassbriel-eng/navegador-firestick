@@ -182,7 +182,22 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         return true
     }
     val blocked=catalog||settings||demoMode||find
-    SideEffect { activity.routeKey=if(blocked)null else { e->remote(e) } }
+    var initialKey by remember(catalog,settings){ mutableStateOf(true) }
+    SideEffect {
+        activity.routeKey=when {
+            catalog && !settings && initialKey -> { e ->
+                when(e.keyCode){
+                    K.KEYCODE_DPAD_CENTER,K.KEYCODE_ENTER -> {
+                        if(e.action==K.ACTION_UP && !e.isCanceled){catalog=false;inTabs=false;pane=0;query=""}
+                        true
+                    }
+                    else -> { initialKey=false;false }
+                }
+            }
+            blocked -> null
+            else -> { e->remote(e) }
+        }
+    }
     DisposableEffect(activity){onDispose{activity.routeKey=null}}
     LaunchedEffect(state.busy){ if(!state.busy)ready=true }
     LaunchedEffect(auto){ if(auto)delay(8500);allowWeb=true }
@@ -258,7 +273,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         } while(true)
     }
     if(catalog){
-        Cinema(lib, {catalog=false;inTabs=false;pane=0;query=""}, {settings=true})
+        Cinema(lib, {initialKey=false}, {catalog=false;inTabs=false;pane=0;query=""}, {settings=true})
         return
     }
     BackHandler(guide && pane==0 && !inTabs && query.isBlank()){catalog=true}
