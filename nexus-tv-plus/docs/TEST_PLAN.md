@@ -28,4 +28,4 @@ TuningTest acrescenta sete testes de seleção por identificador, restrições d
 
 ## Guia 0.4
 
-LineupTest verifica prioridade de fontes nativas e retorno circular pelos canais, alternância entre redes e exclusão de identificadores fora da seleção. A automação de navegação em emulador verifica a tela inicial em duas orientações, abertura e cancelamento da sintonia e favoritos via direcional. O teste em Fire TV deve cobrir o tempo até a troca de canal em rede real e o retorno ao vídeo após abrir o guia.
+LineupTest verifica prioridade de fontes nativas e retorno circular pelos canais, alternância entre redes e exclusão de identificadores fora da seleção. A automação de navegação em emulador verifica a tela inicial em duas orientações, abertura e cancelamento da sintonia e favoritos via direcional e abertura por toque no modo retrato. O teste em Fire TV deve cobrir o tempo até a troca de canal em rede real e o retorno ao vídeo após abrir o guia.

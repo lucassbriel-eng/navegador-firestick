@@ -35,7 +35,7 @@ cd nexus-tv-plus
 gradle testDebugUnitTest assembleDebug
 ```
 
-O APK de desenvolvimento fica em `app/build/outputs/apk/debug/app-debug.apk`. O [fluxo NEXUS TV+ Android](../.github/workflows/nexus-tv-plus.yml) também gera o artefato `nexus-tv-plus-debug` após sucesso. O fluxo APK da raiz continua dedicado ao navegador.
+O APK de desenvolvimento fica em `app/build/outputs/apk/debug/app-debug.apk`. O [fluxo TV Aberta Android](../.github/workflows/nexus-tv-plus.yml) também gera o artefato `tv-aberta-debug` após sucesso. O fluxo APK da raiz continua dedicado ao navegador.
 
 ## Documentação
 

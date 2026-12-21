@@ -84,7 +84,8 @@ fun LiveSurface(service: Service, play: Boolean, retry: Int, status: (String) ->
     }
     LaunchedEffect(play) { player.playWhenReady = play }
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        AndroidView(factory = { texture }, modifier = Modifier.aspectRatio(ratio))
+        AndroidView(factory = { texture }, modifier = Modifier.aspectRatio(ratio),
+            update = { it.keepScreenOn = play && !problem })
         if (waiting || problem) {
             Column(Modifier.fillMaxSize().background(Color(0xFF250B16)).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

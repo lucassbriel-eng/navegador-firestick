@@ -132,7 +132,7 @@ fun TuneScreen(quick: Boolean, target: String?, onDone: (List<Station>) -> Unit,
         if (!failed && found.isNotEmpty()) Text(found.takeLast(3).joinToString("   /   ") { it.title }, color = MaterialTheme.colorScheme.primary)
         if (!failed) {
             Text(progress + "   •   Com vídeo: " + found.size)
-            AndroidView(factory = { preview }, modifier = Modifier.weight(1f, fill = false)
+            AndroidView(factory = { preview }, update = { it.keepScreenOn = true }, modifier = Modifier.weight(1f, fill = false)
                 .widthIn(max = 420.dp).aspectRatio(16f / 9f))
             LinearProgressIndicator()
         }

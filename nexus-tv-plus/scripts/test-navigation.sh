@@ -41,3 +41,15 @@ adb shell wm size 720x1280
 adb shell wm density 320
 check_screen 'Sintonizar canais'
 if grep -Eq "Band Minas|Rede Minas" /tmp/guide.xml; then exit 1; fi
+# Use the actual touch target on the portrait layout.
+point=$(python3 - <<'PY'
+import re
+from xml.etree import ElementTree as ET
+label = next(e for e in ET.parse('/tmp/guide.xml').iter('node') if e.get('text') == 'Sintonizar canais')
+l,t,r,b = map(int,re.findall(r'\d+',label.get('bounds')))
+assert r > l and b > t
+print((l+r)//2,(t+b)//2)
+PY
+)
+adb shell input tap $point
+check_screen 'Cancelar'

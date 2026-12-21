@@ -60,7 +60,8 @@ object TuningCatalog {
         for (row in raw.lineSequence()) {
             val line = row.trim()
             if (line.startsWith("#EXTINF:")) {
-                channel = idTag.find(line)?.groupValues?.get(1)?.let { broadcast[it] }
+                channel = if (excluded(line.substringAfterLast(','))) null
+                    else idTag.find(line)?.groupValues?.get(1)?.let { broadcast[it] }
                 continue
             }
             if (line.isEmpty() || line.startsWith('#')) continue

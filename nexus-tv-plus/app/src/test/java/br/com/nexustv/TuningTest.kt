@@ -55,5 +55,7 @@ class TuningTest {
             .mapIndexed { i, name -> Station(name, "https://tv.invalid/$i.m3u8") }
         assertEquals(listOf("Band Rio", "Band"), lineup(Library(rows)).filter { it.station != null }.map { it.title })
         assertTrue(TuningCatalog.candidates(entry("Band", "https://tv.invalid/band-minas.m3u8")).isEmpty())
+        val generic = entry("Band", example).replace(",Nome", ",Band Minas HD")
+        assertTrue(TuningCatalog.candidates(generic).isEmpty())
     }
 }
