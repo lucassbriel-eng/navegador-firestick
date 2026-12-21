@@ -118,6 +118,10 @@ fun ImportPanel(model: LibraryModel, state: LibraryState) {
             model.importList(raw)
             raw = ""
         }
+        Action("Sincronizar endereço M3U", enabled = allowed && raw.trim().startsWith("https://")) {
+            model.subscribe(raw.trim())
+            raw = ""
+        }
         if (state.locked || state.library.stations.isNotEmpty()) {
             Action("Apagar lista e favoritos", enabled = !state.busy) { confirm = true }
         }

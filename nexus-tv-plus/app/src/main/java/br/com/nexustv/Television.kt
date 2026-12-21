@@ -42,6 +42,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     var focused by remember { mutableStateOf<String?>(null) }
     var previewKey by remember { mutableStateOf<String?>(null) }
     var interacted by remember { mutableStateOf(false) }
+    var catalog by rememberSaveable { mutableStateOf(true) }
     var settings by remember { mutableStateOf(false) }
     var demoMode by remember { mutableStateOf(false) }
     var pointer by remember { mutableStateOf(false) }
@@ -106,6 +107,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         previewKey=null
         topFocus=i
         when(i){
+            6->{catalog=true;inTabs=false}
             4->{draft=query;find=true}
             5->settings=true
             else->{pane=i;query="";inTabs=true;focused=selected}
@@ -179,7 +181,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
         return true
     }
-    val blocked=settings||demoMode||find
+    val blocked=catalog||settings||demoMode||find
     SideEffect { activity.routeKey=if(blocked)null else { e->remote(e) } }
     DisposableEffect(activity){onDispose{activity.routeKey=null}}
     LaunchedEffect(state.busy){ if(!state.busy)ready=true }
@@ -233,7 +235,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         BackHandler{settings=false}
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Action("‹  Voltar à TV"){settings=false}
+            Action("‹  Voltar"){settings=false}
             Text("Ajustes",fontSize=26.sp,fontWeight=FontWeight.Bold)
             Text("O app consulta listas do GitHub e verifica os canais pela internet. As listas ficam neste aparelho.",color=Fog)
             Action(if(auto) "Atualização automática ligada" else "Atualização automática desligada"){
@@ -248,6 +250,18 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
         return
     }
+    LaunchedEffect(auto,refresh) {
+        if(auto || refresh>0) do {
+            model.refreshLists()
+            if(!auto) break
+            delay(REFRESH_MS)
+        } while(true)
+    }
+    if(catalog){
+        Cinema(lib, {catalog=false;inTabs=false;pane=0;query=""}, {settings=true})
+        return
+    }
+    BackHandler(guide && pane==0 && !inTabs && query.isBlank()){catalog=true}
     if(find)AlertDialog(onDismissRequest={find=false},
         title={Text("Buscar canal")},
         text={OutlinedTextField(draft,{draft=it},singleLine=true,label={Text("Nome do canal")})},

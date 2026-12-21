@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
-app=br.com.tvaberta.familia
+app=br.com.tvaberta.familia6
 function launchGuide(){
     adb shell am start -W -n "$app/br.com.nexustv.MainActivity"
 }
@@ -31,6 +31,8 @@ adb shell wm dismiss-keyguard
 adb shell wm size 1280x720
 adb shell wm density 213
 launchGuide
+waitForLabel "Ao vivo"
+adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 5
 waitForLabel 'TV Brasil'
 for attempt in 1 2 3 4; do
@@ -57,6 +59,8 @@ adb shell am force-stop "$app"
 adb shell wm size 720x1280
 adb shell wm density 320
 launchGuide
+waitForLabel "Ao vivo"
+adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 2
 waitForLabel 'Lista de canais'
 grep -q '★' /tmp/tv.xml

@@ -49,7 +49,8 @@ private class LocalStore(app: Application) {
             val row = rows.getJSONObject(index)
             val url = row.getString("url")
             if (row.getBoolean("favorite")) favorites.add(url)
-            Station(row.getString("title"), url, row.getString("group"), row.optBoolean("tuned", false))
+            Station(row.getString("title"), url, row.getString("group"), row.optBoolean("tuned", false),
+                row.optString("art"),row.optLong("start"),row.optLong("end"),row.optString("source"),row.optString("desc"))
         }
         return Library(stations, favorites)
     }
@@ -58,6 +59,7 @@ private class LocalStore(app: Application) {
         val rows = JSONArray()
         library.stations.forEach {
             rows.put(JSONObject().put("title", it.title).put("url", it.url)
+                .put("art",it.cover).put("start",it.start).put("end",it.end).put("source",it.source).put("desc",it.synopsis)
                 .put("group", it.group).put("tuned", it.tuned).put("favorite", it.url in library.favorites))
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -123,6 +125,21 @@ class LibraryModel(private val application: Application) : AndroidViewModel(appl
         val library = before.merge(items)
         storage.save(library)
         LibraryState(library, message = "Importação concluída. Itens HTTPS processados: " + items.size)
+    }
+
+    fun subscribe(address:String) = transact { before ->
+        require(!current.value.locked && address.startsWith("https://") && address.length<=2048)
+        val items=Playlist.parse(downloadList(address)).map { it.copy(source=address) }
+        val next=before.copy(stations=before.stations.filterNot { it.source==address }).merge(items)
+        storage.save(next)
+        LibraryState(next,message="Lista atualizada • "+items.size+" itens")
+    }
+
+    suspend fun refreshLists() {
+        val sources=state.first { !it.busy }.library.stations.map { it.source }.distinct().filter { it.isNotEmpty() }
+        for(address in sources){
+            if(state.first { !it.busy }.library.stations.any { it.source==address }) subscribe(address)
+        }
     }
 
     suspend fun recordSignals(signals: List<Station>, complete: Boolean): Boolean {

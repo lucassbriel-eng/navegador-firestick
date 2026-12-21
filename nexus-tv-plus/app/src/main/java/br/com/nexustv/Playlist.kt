@@ -3,7 +3,8 @@ package br.com.nexustv
 import java.io.InputStream
 import java.net.URI
 
-data class Station(val title: String, val url: String, val group: String = "", val tuned: Boolean = false)
+data class Station(val title: String, val url: String, val group: String = "", val tuned: Boolean = false,
+    val cover:String="", val start:Long=0, val end:Long=0, val source:String="", val synopsis:String="")
 data class Library(val stations: List<Station> = emptyList(), val favorites: Set<String> = emptySet()) {
     fun merge(newItems: List<Station>): Library {
         require(newItems.isNotEmpty()) { "Nenhum endereço HTTPS válido. Sua lista foi mantida." }
@@ -49,6 +50,7 @@ object Playlist {
     fun parse(text: String): List<Station> {
         require(text.toByteArray().size <= MAX_BYTES) { "Escolha uma lista de até 1 MiB." }
         val items = linkedMapOf<String, Station>()
+        var meta = ""
         var title = ""
         var group = ""
         for (raw in text.removePrefix("\uFEFF").lineSequence()) {
@@ -57,7 +59,8 @@ object Playlist {
                 throw IllegalArgumentException("Para HLS, cole o endereço HTTPS do manifesto.")
             }
             if (line.startsWith("#EXTINF:", true)) {
-                title = line.substringAfter(',', "").trim().take(120)
+                meta = line
+                title = line.replace(Regex("\"[^\"]*\""), "").substringAfter(',',  "").trim().take(120)
                 group = groupTag.find(line)?.groupValues?.get(1)?.take(60).orEmpty()
                 continue
             }
@@ -65,9 +68,13 @@ object Playlist {
             val uri = if (line.length <= 4096) runCatching { URI(line) }.getOrNull() else null
             if (uri != null && uri.scheme == "https" && !uri.host.isNullOrBlank() &&
                 uri.userInfo == null && (uri.port == -1 || uri.port in 1..65535)) {
-                items[line] = Station(title.ifBlank { uri.host }, line, group)
+                fun tag(key:String)=Regex("""(?:^|\s)$key="([^"]*)""""+ "",RegexOption.IGNORE_CASE).find(meta)?.groupValues?.get(1).orEmpty()
+                fun time(key:String)=tag(key).toLongOrNull()?.let { if(it in 1..9999999999L) it*1000 else it } ?: 0L
+                val art=tag("tvg-logo").takeIf { it.startsWith("https://") && it.length<=1024 }.orEmpty()
+                items[line] = Station(title.ifBlank { uri.host }, line, group,cover=art,start=time("start"),end=time("stop"),synopsis=tag("description").take(400))
                 require(items.size <= 2000) { "Divida a lista em até 2.000 itens." }
             }
+            meta = ""
             title = ""
             group = ""
         }

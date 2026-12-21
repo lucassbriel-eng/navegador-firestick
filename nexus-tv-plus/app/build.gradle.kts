@@ -8,11 +8,11 @@ android {
     namespace = "br.com.nexustv"
     compileSdk = 35
     defaultConfig {
-        applicationId = "br.com.tvaberta.familia"
+        applicationId = "br.com.tvaberta.familia6"
         minSdk = 23
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0-dev"
+        versionCode = 6
+        versionName = "0.6.0-dev"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -24,6 +24,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3")

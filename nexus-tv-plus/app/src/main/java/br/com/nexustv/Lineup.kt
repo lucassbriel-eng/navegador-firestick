@@ -11,7 +11,7 @@ data class Service(val title: String, val station: Station? = null, val web: Cha
 
 fun lineup(library: Library): List<Service> {
     val allowed = library.stations.filterNot {
-        TuningCatalog.excluded(it.title) || TuningCatalog.excluded(it.url)
+        it.kind() !in listOf("Ao vivo","Jogos") || TuningCatalog.excluded(it.title) || TuningCatalog.excluded(it.url)
     }
     val leaders = TuningCatalog.networks.mapNotNull { network ->
         allowed.firstOrNull { it.tuned && TuningCatalog.network(it.title)==network }

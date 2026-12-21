@@ -21,7 +21,7 @@ import kotlinx.coroutines.*
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-private fun downloadList(url: String): String {
+internal fun downloadList(url: String): String {
     val connection = URL(url).openConnection() as HttpsURLConnection
     return try {
         connection.useCaches = false

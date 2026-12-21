@@ -29,7 +29,7 @@ val Rail = Color(0xFF9B0310)
 val Paper = Color(0xFFFFFAF0)
 private val White = Color.White
 val PanelRed = Color(0xAA780008)
-val tabs = listOf("TV","FAVORITOS","REGIONAIS","CULTURA","BUSCAR","AJUSTES")
+val tabs = listOf("TV","FAVORITOS","REGIONAIS","CULTURA","BUSCAR","AJUSTES","INÍCIO")
 
 @Composable
 fun Atmosphere() {
@@ -119,7 +119,7 @@ fun Header(wide:Boolean, top:Dp, sync:String, pane:Int, focus:Int, select:(Int)-
         }
         Row(Modifier.fillMaxWidth().weight(1.12f).padding(horizontal=pad),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.SpaceBetween) {
-            val labels=if(wide) tabs else listOf("TV","Favoritos","Região","Cultura","Busca","Ajustes")
+            val labels=if(wide) tabs else listOf("TV","Favoritos","Região","Cultura","Busca","Ajustes","Início")
             labels.forEachIndexed { i,title ->
                 val active=focus==i
                 val chosen=i==pane
