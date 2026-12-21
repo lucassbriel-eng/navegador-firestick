@@ -24,11 +24,14 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class BrowserTest {
     @Test public void youtubeLoginDestination() {
-        android.content.Intent intent = MainActivity.youtubeBrowser("com.amazon.cloud9");
-        assertEquals("https://www.youtube.com/", intent.getDataString());
-        assertEquals("com.amazon.cloud9", intent.getPackage());
-        assertEquals(android.content.Intent.ACTION_VIEW, intent.getAction());
-        assertNull(MainActivity.youtubeBrowser(null).getPackage());
+        assertTrue(MainActivity.youtubePage("https://www.youtube.com/"));
+        assertTrue(MainActivity.youtubePage("https://m.youtube.com/"));
+        assertFalse(MainActivity.youtubePage("https://youtube.com.example.org/"));
+        assertTrue(MainActivity.accountPage(Uri.parse("https://accounts.google.com/ServiceLogin")));
+        assertTrue(MainActivity.accountPage(Uri.parse("https://accounts.youtube.com/")));
+        assertFalse(MainActivity.accountPage(Uri.parse("http://accounts.google.com/")));
+        assertFalse(MainActivity.accountPage(Uri.parse("https://accounts.google.com@site.invalid/")));
+        assertFalse(MainActivity.accountPage(Uri.parse("https://accounts.google.com.site.invalid/")));
     }
 
     @Test public void validatesHostsAndFiles() {

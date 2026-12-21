@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(true);
         // Parecer um Chrome comum reduz os pedidos de confirmação de robô
         s.setUserAgentString(s.getUserAgentString().replace("; wv", "").replaceFirst("Version/\\S+ ", ""));
+        CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         downloads = new FileDownloads(this);
         web.setDownloadListener(downloads);
@@ -82,10 +83,6 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (home() && r.isForMainFrame() && "app://youtube".equals(u.toString())) {
-                    youtubeOptions();
-                    return true;
-                }
                 if ("app".equals(u.getScheme())) {
                     if ("golpe".equals(u.getHost())) {
                         toast("Falsa confirmação de robô bloqueada");
@@ -94,6 +91,7 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return true;
+                if (r.isForMainFrame() && youtubePage(v.getUrl()) && accountPage(u)) return false;
                 if (isAd(u)) { total.incrementAndGet(); toast("Anúncio bloqueado"); return true; }
                 if (!r.isForMainFrame()) return false;
                 if (r.hasGesture() && fileLink(u) && !RUIM.matcher(u.toString()).find()) {
@@ -113,12 +111,12 @@ public class MainActivity extends Activity {
                 blocked = null;
                 cursor.setVisibility(url.startsWith("file:") ? View.GONE : View.VISIBLE);
                 move(0, 0, 0);
-                js(protecao);
+                if (!accountPage(Uri.parse(url))) js(protecao);
             }
-            @Override public void onPageCommitVisible(WebView v, String url) { js(protecao); }
+            @Override public void onPageCommitVisible(WebView v, String url) { if (!accountPage(Uri.parse(url))) js(protecao); }
             @Override public void onPageFinished(WebView v, String url) {
                 trusted = false;
-                js(protecao);
+                if (!accountPage(Uri.parse(url))) js(protecao);
                 if (home()) js("st(" + total.get() + ")");
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
@@ -132,7 +130,7 @@ public class MainActivity extends Activity {
                 bar.setVisibility(p < 100 ? View.VISIBLE : View.GONE);
             }
             @Override public boolean onCreateWindow(WebView v, boolean d, boolean g, Message m) {
-                if (g && googlePage(v.getUrl())) return articleWindow(v, m);
+                if (g && (googlePage(v.getUrl()) || youtubePage(v.getUrl()))) return articleWindow(v, m);
                 WebView.HitTestResult h = v.getHitTestResult();
                 String url = h.getType() == WebView.HitTestResult.SRC_ANCHOR_TYPE ? h.getExtra() : null;
                 if (g && url != null && url.startsWith("http") && !isAd(Uri.parse(url))) {
@@ -168,6 +166,20 @@ public class MainActivity extends Activity {
             .matches(".*\\.(apk|zip|pdf|txt|7z|rar|m3u8?|mp[34]|mkv|webm|png|jpe?g|webp|docx?|xlsx?)$");
     }
 
+    static boolean youtubePage(String url) {
+        if (url == null) return false;
+        Uri u = Uri.parse(url);
+        return isWeb(u) && "https".equals(u.getScheme()) &&
+            Arrays.asList("youtube.com","www.youtube.com","m.youtube.com","music.youtube.com",
+                "accounts.youtube.com").contains(u.getEncodedAuthority());
+    }
+
+    static boolean accountPage(Uri u) {
+        return isWeb(u) && "https".equals(u.getScheme()) &&
+            ("accounts.google.com".equals(u.getEncodedAuthority()) ||
+             "accounts.youtube.com".equals(u.getEncodedAuthority()));
+    }
+
     static boolean googlePage(String url) {
         if (url == null) return false;
         Uri u = Uri.parse(url);
@@ -194,7 +206,8 @@ public class MainActivity extends Activity {
                     child.stopLoading();
                     child.destroy();
                     if (isFinishing() || isDestroyed() || web != parent || !original.equals(parent.getUrl())) return;
-                    if (!isWeb(uri) || isAd(uri) || RUIM.matcher(uri.toString()).find()) {
+                    if (youtubePage(original) && !accountPage(uri) && !youtubePage(uri.toString())) return;
+                    if (!isWeb(uri) || (!accountPage(uri) && isAd(uri)) || RUIM.matcher(uri.toString()).find()) {
                         total.incrementAndGet();
                         toast("Pop-up bloqueado");
                         return;
@@ -264,31 +277,6 @@ public class MainActivity extends Activity {
         String h = Uri.parse(url).getHost();
         if (h != null) livres.add(h.toLowerCase(Locale.ROOT));
         go(url);
-    }
-
-    static android.content.Intent youtubeBrowser(String pkg) {
-        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                Uri.parse("https://www.youtube.com/"));
-        intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
-        if (pkg != null) intent.setPackage(pkg);
-        return intent;
-    }
-
-    void youtubeOptions() {
-        new AlertDialog.Builder(this).setTitle("YouTube")
-            .setItems(new String[]{"Entrar ou assistir com sua conta no Silk", "Assistir aqui sem entrar"},
-                (dialog, index) -> {
-                    if (index == 1) { go("https://www.youtube.com/"); return; }
-                    for (String pkg : new String[]{"com.amazon.cloud9", "com.android.chrome", null}) {
-                        try {
-                            startActivity(youtubeBrowser(pkg));
-                            return;
-                        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-                            // Try the next installed handler.
-                        }
-                    }
-                    toast("Instale o Amazon Silk para entrar no YouTube");
-                }).show();
     }
 
     void ask() {
