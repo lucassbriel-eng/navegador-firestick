@@ -48,7 +48,7 @@ private class LocalStore(app: Application) {
             val row = rows.getJSONObject(index)
             val url = row.getString("url")
             if (row.getBoolean("favorite")) favorites.add(url)
-            Station(row.getString("title"), url, row.getString("group"))
+            Station(row.getString("title"), url, row.getString("group"), row.optBoolean("tuned", false))
         }
         return Library(stations, favorites)
     }
@@ -57,7 +57,7 @@ private class LocalStore(app: Application) {
         val rows = JSONArray()
         library.stations.forEach {
             rows.put(JSONObject().put("title", it.title).put("url", it.url)
-                .put("group", it.group).put("favorite", it.url in library.favorites))
+                .put("group", it.group).put("tuned", it.tuned).put("favorite", it.url in library.favorites))
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -122,6 +122,13 @@ class LibraryModel(private val application: Application) : AndroidViewModel(appl
         val library = before.merge(items)
         storage.save(library)
         LibraryState(library, message = "Importação concluída. Itens HTTPS processados: " + items.size)
+    }
+
+    fun saveScanned(items: List<Station>) = transact { before ->
+        check(!current.value.locked)
+        val result = before.replaceTuned(items)
+        storage.save(result)
+        LibraryState(result, message = "Busca concluída. Canais com vídeo: " + items.size)
     }
 
     fun toggle(station: Station) = transact { before ->

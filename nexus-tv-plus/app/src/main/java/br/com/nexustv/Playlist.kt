@@ -3,13 +3,24 @@ package br.com.nexustv
 import java.io.InputStream
 import java.net.URI
 
-data class Station(val title: String, val url: String, val group: String = "")
+data class Station(val title: String, val url: String, val group: String = "", val tuned: Boolean = false)
 data class Library(val stations: List<Station> = emptyList(), val favorites: Set<String> = emptySet()) {
     fun merge(newItems: List<Station>): Library {
         require(newItems.isNotEmpty()) { "Nenhum endereço HTTPS válido. Sua lista foi mantida." }
         val merged = (stations + newItems).associateBy { it.url }.values.toList()
         require(merged.size <= 2000) { "O limite desta versão é de 2.000 itens." }
         return copy(stations = merged)
+    }
+
+    fun replaceTuned(items: List<Station>): Library {
+        require(items.all { it.tuned })
+        val manual = stations.filterNot { it.tuned }
+        val updated = (manual + items).distinctBy { it.url }
+        require(updated.size <= 2000)
+        val oldStars = stations.filter { it.tuned && it.url in favorites }.map { it.title }.toSet()
+        return Library(updated, updated.filter {
+            it.url in favorites || (it.tuned && it.title in oldStars)
+        }.map { it.url }.toSet())
     }
 
     fun toggle(url: String): Library {

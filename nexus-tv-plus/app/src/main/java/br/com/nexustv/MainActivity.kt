@@ -42,7 +42,7 @@ private val Mint = Color(0xFF51EAD5)
 private val Soft = Color(0xFFB6C7DD)
 private val demo = Station("Teste local", "asset:///teste.mp4")
 private enum class Page(val label: String) {
-    HOME("Início"), LIST("Minha lista"), SAVED("Favoritos"), IMPORT("Importar")
+    HOME("TV aberta"), LIST("Minha lista"), SAVED("Favoritos"), IMPORT("Importar")
 }
 
 class MainActivity : ComponentActivity() {
@@ -83,6 +83,9 @@ private fun Nexus(model: LibraryModel) {
     val state by model.state.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var playing by remember { mutableStateOf<Station?>(null) }
+    var official by remember { mutableStateOf<Channel?>(null) }
+    var askScan by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     val scroll = rememberLazyListState()
     val homeFocus = remember { FocusRequester() }
@@ -91,8 +94,27 @@ private fun Nexus(model: LibraryModel) {
         library.stations.filter {
             (page != Page.SAVED || it.url in library.favorites) &&
                 (page == Page.HOME || it.title.contains(search, true) || it.group.contains(search, true))
-        }.let { if (page == Page.HOME) it.take(6) else it }
+        }
     }
+    val selectedChannel = official
+    if (selectedChannel != null) {
+        OfficialPlayer(selectedChannel) { official = null }
+        return
+    }
+    if (scanning) {
+        TuneScreen(onDone = {
+            scanning = false
+            model.saveScanned(it)
+        }, cancel = { scanning = false })
+        return
+    }
+    if (askScan) AlertDialog(
+        onDismissRequest = { askScan = false },
+        title = { Text("Buscar canais no GitHub?") },
+        text = { Text("O aparelho consulta a lista brasileira iptv-org e testa sinais de TV aberta pela internet. Os provedores recebem sua conexão. A busca usa dados e pode levar alguns minutos. Use apenas fontes que você pode acessar. O resultado substitui a sintonia anterior e preserva suas importações manuais.") },
+        confirmButton = { TextButton(onClick = { askScan = false; scanning = true }) { Text("Iniciar busca") } },
+        dismissButton = { TextButton(onClick = { askScan = false }) { Text("Cancelar") } }
+    )
     val now = playing
     if (now != null) {
         Video(now) { playing = null }
@@ -126,20 +148,35 @@ private fun Nexus(model: LibraryModel) {
                 if (state.locked) item { Action("Tentar abrir novamente") { model.reload() } }
                 if (page == Page.HOME) {
                     item {
-                        Column(Modifier.fillMaxWidth().background(
-                            Brush.linearGradient(listOf(Color(0xFF173B54), Color(0xFF10203B))),
-                            RoundedCornerShape(22.dp)).padding(if (wide) 28.dp else 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(if (wide) "PLAYER INTERNO" else "NEXUS TV+", color = Mint,
-                                letterSpacing = 2.sp, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Teste de imagem e som", fontSize = if (wide) 32.sp else 25.sp,
-                                fontWeight = FontWeight.Bold, lineHeight = 36.sp)
-                            Text("12 segundos  •  Vídeo local  •  Sem internet", color = Soft)
-                            Action("Reproduzir teste", selected = true) { playing = demo }
+                        Text(if (wide) "Canais ao vivo" else "NEXUS TV+  /  TV aberta",
+                            fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    items(openTv.chunked(if (wide) 3 else 1)) { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { channel ->
+                                LiveCard(channel, Modifier.weight(1f)) { official = channel }
+                            }
                         }
                     }
-                }
-                if (page == Page.IMPORT) {
+                    item {
+                        Text("Players oficiais pela internet. Use as setas para mover o cursor e OK para clicar.", color = Soft)
+                    }
+                    item {
+                        Action("Buscar canais no GitHub", enabled = !state.busy && !state.locked) { askScan = true }
+                    }
+                    val tuned = library.stations.filter { it.tuned }
+                    if (tuned.isNotEmpty()) item {
+                        Text("Sintonia local", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    }
+                    items(tuned) { item ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Action(item.title, Modifier.weight(1f)) { playing = item }
+                            val star = item.url in library.favorites
+                            Action(if (star) "★" else "☆", selected = star, enabled = !state.busy) { model.toggle(item) }
+                        }
+                    }
+                    item { Action("Teste de imagem e som") { playing = demo } }
+                } else if (page == Page.IMPORT) {
                     item { ImportPanel(model, state) }
                 } else {
                     item {
@@ -170,9 +207,6 @@ private fun Nexus(model: LibraryModel) {
                                 model.toggle(station)
                             }
                         }
-                    }
-                    if (page == Page.HOME && library.stations.size > 6) item {
-                        Action("Ver lista completa") { page = Page.LIST }
                     }
                 }
             }
@@ -217,4 +251,24 @@ private fun ImportPanel(model: LibraryModel, state: LibraryState) {
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
         confirmButton = { TextButton(onClick = { confirm = false; model.clear() }) { Text("Apagar") } }
     )
+}
+
+@Composable
+private fun LiveCard(channel: Channel, modifier: Modifier, pick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(16.dp)
+    val tint = when (channel.name) {
+        "Rede Minas" -> Color(0xFF612944)
+        "Band Minas" -> Color(0xFF0D503D)
+        else -> Color(0xFF143E79)
+    }
+    Surface(onClick = pick, shape = shape, color = Color.Transparent,
+        modifier = modifier.onFocusChanged { focused = it.hasFocus }
+            .border(3.dp, if (focused) Mint else Color.Transparent, shape)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(tint, Panel)))
+            .padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("▶  " + channel.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 21.sp)
+            Text(channel.info, color = Color(0xFFE0E9F6), fontSize = 14.sp)
+        }
+    }
 }

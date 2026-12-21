@@ -28,3 +28,33 @@ jobs:
           name: nexus-tv-plus-debug
           path: nexus-tv-plus/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Verificar assinatura, versão e gerar resumo
+        working-directory: nexus-tv-plus/app/build/outputs/apk/debug
+        run: |
+          set -eu
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose app-debug.apk
+          "$tools/aapt" dump badging app-debug.apk | head -1
+          sha256sum app-debug.apk
+          grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
+  preview:
+    needs: android
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-nexus-0.2.0]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nexus-tv-plus-debug
+      - name: Disponibilizar o APK de teste sem ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mv app-debug.apk NEXUS-TV-Plus-0.2.0.apk
+          sha256sum NEXUS-TV-Plus-0.2.0.apk > SHA256SUMS.txt
+          gh release create nexus-tv-plus-v0.2.0 NEXUS-TV-Plus-0.2.0.apk SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "NEXUS TV+ 0.2.0 • TV aberta (teste)" \
+            --notes "APK Android de depuração. TV aberta pela internet e busca opcional com validação de vídeo no aparelho. A disponibilidade depende da região e da conexão. A assinatura de teste pode diferir de versões anteriores."
