@@ -30,6 +30,8 @@ public class BrowserTest {
         assertFalse(MainActivity.googlePage("https://google.com@site.invalid/"));
         assertFalse(MainActivity.isWeb(Uri.parse("javascript:void(0)")));
         assertFalse(MainActivity.isWeb(Uri.parse("file:///test")));
+        assertTrue(MainActivity.fileLink(Uri.parse("https://files.invalid/app.apk?id=12")));
+        assertFalse(MainActivity.fileLink(Uri.parse("https://files.invalid/article?next=file.apk")));
         assertEquals("teste.pdf", FileDownloads.safeName("https://site.invalid/teste.pdf", null, "application/pdf"));
         assertFalse(FileDownloads.safeName("https://site.invalid/test", "attachment; filename=\"../../test.txt\"", "text/plain").contains("/"));
     }
@@ -39,6 +41,9 @@ public class BrowserTest {
             CountDownLatch page = new CountDownLatch(1), article = new CountDownLatch(1);
             String expected = "https://noticias.invalid/artigo";
             act.onActivity(a -> {
+                String html="<meta name=viewport content='width=device-width,initial-scale=1'><a target='_blank' href='"
+                    +expected+"' style='position:fixed;inset:0;left:0;top:0;width:100%;height:100%'>"
+                    +"<img style='width:100%;height:100%' src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='></a>";
                 a.web.setWebViewClient(new WebViewClient() {
                     @Override public void onPageFinished(WebView v,String url) {
                         if (MainActivity.googlePage(url)) page.countDown();
@@ -47,14 +52,13 @@ public class BrowserTest {
                         if(expected.equals(url)) article.countDown();
                     }
                     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                        if (MainActivity.googlePage(req.getUrl().toString()))
+                            return new WebResourceResponse("text/html","utf-8",new ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                         if (expected.equals(req.getUrl().toString())) article.countDown();
                         return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
                     }
                 });
-                String html="<meta name=viewport content='width=device-width,initial-scale=1'><a target='_blank' href='"
-                    +expected+"' style='position:fixed;inset:0;left:0;top:0;width:100%;height:100%'>"
-                    +"<img style='width:100%;height:100%' src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='></a>";
-                a.web.loadDataWithBaseURL("https://www.google.com/",html,"text/html","UTF-8",null);
+                a.web.loadUrl("https://www.google.com/");
             });
             assertTrue("Google test page",page.await(15,TimeUnit.SECONDS));
             SystemClock.sleep(800);

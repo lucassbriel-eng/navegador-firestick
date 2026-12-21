@@ -92,6 +92,10 @@ public class MainActivity extends Activity {
                 if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return true;
                 if (isAd(u)) { total.incrementAndGet(); toast("Anúncio bloqueado"); return true; }
                 if (!r.isForMainFrame()) return false;
+                if (r.hasGesture() && fileLink(u) && !RUIM.matcher(u.toString()).find()) {
+                    trusted = true;
+                    return false;
+                }
                 String from = site(Uri.parse(String.valueOf(v.getUrl())).getHost());
                 if (home() || googlePage(v.getUrl()) || from.startsWith("google.")) { trusted = true; return false; }
                 // "trusted" só vale para redirecionamento do servidor, não para script da página
@@ -128,7 +132,8 @@ public class MainActivity extends Activity {
                 WebView.HitTestResult h = v.getHitTestResult();
                 String url = h.getType() == WebView.HitTestResult.SRC_ANCHOR_TYPE ? h.getExtra() : null;
                 if (g && url != null && url.startsWith("http") && !isAd(Uri.parse(url))) {
-                    if (site(Uri.parse(url).getHost()).equals(site(Uri.parse(String.valueOf(v.getUrl())).getHost()))) go(url);
+                    if (fileLink(Uri.parse(url)) && !RUIM.matcher(url).find()) go(url);
+                    else if (site(Uri.parse(url).getHost()).equals(site(Uri.parse(String.valueOf(v.getUrl())).getHost()))) go(url);
                     else { blocked = url; toast("Nova janela retida (☰ para abrir)"); }
                 } else toast("Pop-up bloqueado");
                 return false;
@@ -151,6 +156,12 @@ public class MainActivity extends Activity {
         return u != null && ("https".equalsIgnoreCase(u.getScheme()) || "http".equalsIgnoreCase(u.getScheme()))
             && u.getHost() != null && !u.getHost().isEmpty() && u.getUserInfo() == null
             && !u.toString().contains("\\");
+    }
+
+    static boolean fileLink(Uri u) {
+        String path = u.getPath();
+        return isWeb(u) && path != null && path.toLowerCase(Locale.ROOT)
+            .matches(".*\\.(apk|zip|pdf|txt|7z|rar|m3u8?|mp[34]|mkv|webm|png|jpe?g|webp|docx?|xlsx?)$");
     }
 
     static boolean googlePage(String url) {

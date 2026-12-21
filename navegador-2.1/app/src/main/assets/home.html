@@ -1,27 +1,70 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Navegador</title>
 <style>
 *{box-sizing:border-box;margin:0}
-body{height:100vh;overflow:hidden;background:radial-gradient(circle at 50% 0,#1d4d86,#081526 75%);color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh}
-header,#g{width:127.5vh}
-header{display:flex;align-items:flex-end;justify-content:space-between}
-#h{font-size:19vh;font-weight:200;line-height:.85;font-variant-numeric:tabular-nums}
-#d{font-size:3.6vh;text-align:right}
-#g{display:grid;grid-template-columns:repeat(4,30vh);gap:2.5vh}
-a{height:30vh;padding:2.5vh;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-decoration:none;font-size:3.8vh;border:.6vh solid transparent;border-radius:3vh;box-shadow:inset 0 9vh 9vh -5vh #fff4,0 1.5vh 3vh #0007;transition:transform .15s}
-a b{font-size:10vh}
-a:focus{outline:0;border-color:#fff;transform:scale(1.09)}
-p{font-size:2.6vh;opacity:.7}
+body{height:100vh;overflow:hidden;color:#fbfdff;background:radial-gradient(ellipse at 5% 3%,#143f68,transparent 59%),radial-gradient(ellipse at 100% 90%,#1a2347,transparent 62%),#071323;font:400 3vh/1.2 Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+main{width:143vh;max-width:88vw}
+header,footer,.status,.tip{display:flex;align-items:center;justify-content:space-between}
+header{margin-bottom:4.8vh}
+#h{font-size:13vh;line-height:1;font-weight:300;letter-spacing:-.6vh;font-variant-numeric:tabular-nums}
+.date{text-align:right}
+#d{font-size:3.3vh;font-weight:500;white-space:nowrap}
+#d:first-letter{text-transform:uppercase}
+.status{justify-content:flex-end;color:#a4dcda;font-size:2.5vh;margin-top:1.4vh}
+.status svg{width:2.9vh;margin-right:1vh}
+#g{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:2.45vh}
+a{position:relative;overflow:hidden;height:25.2vh;border:.48vh solid transparent;border-radius:2.65vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(130deg,var(--light),var(--dark));box-shadow:0 .7vh 2vh #0003,inset 0 .12vh .2vh #fff4;font-size:3.1vh;color:white;font-weight:600;text-decoration:none;transition:box-shadow .15s,transform .15s}
+a:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 10% -10%,#ffffff25,transparent 66%);pointer-events:none}
+a:focus{outline:none;border-color:white;transform:scale(1.055);z-index:1;box-shadow:0 0 0 .38vh #122039,0 0 0 .73vh #85cef9,0 1.6vh 3vh #0008}
+a b{font-size:9.6vh;display:flex;align-items:center;justify-content:center;height:11.6vh;margin-bottom:1.65vh;letter-spacing:-.6vh;font-weight:800;line-height:1}
+b svg{height:9.3vh;width:10.7vh}
+a:first-child b svg{height:8.4vh}
+a:nth-child(7) b{font-size:6.3vh;letter-spacing:-.35vh}
+a:nth-child(8) b{font-family:Georgia,serif;font-weight:400}
+footer{border-top:1px solid #ffffff21;margin-top:4.7vh;padding-top:2.5vh;justify-content:center;color:#cbdaef;font-size:2.55vh}
+kbd{color:white;background:#ffffff12;font:600 2.2vh Roboto,Arial,sans-serif;padding:.55vh 1vh;border:1px solid #ffffff52;border-radius:.75vh;margin-right:1.45vh}
+@media (max-aspect-ratio:6/5){
+main{max-width:92vw}#g{grid-gap:1.4vw}a{font-size:3.4vw;height:24vw;border-radius:2.8vw;border-width:.5vw}
+a b{font-size:9vw;height:12vw;letter-spacing:-.5vw;margin-bottom:1vw}b svg,a:first-child b svg{width:10vw;height:9vw}
+a:nth-child(7) b{font-size:6vw}#h{font-size:11vw;letter-spacing:-.5vw}#d{font-size:3.4vw}.status,footer{font-size:2.8vw}.status svg{width:3vw}kbd{font-size:2.3vw;margin-right:1.3vw}
+a:focus{box-shadow:0 0 0 .3vw #88ccfe}
+}
 </style>
-<header><div id="h"></div><div id="d"></div></header><div id="g"></div>
-<p>Botão ☰ libera um redirecionamento bloqueado ou volta ao início<span id="q"></span></p>
+<main>
+<header>
+<div id="h"></div>
+<div class="date"><div id="d"></div><div class="status">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 5v6c0 6 6 10 9 11 3-1 9-5 9-11V5z"/><path d="m8 11 3 3 5-6"/></svg>
+<span id="q">0 bloqueios nesta sessão</span></div></div>
+</header>
+<nav id="g" aria-label="Atalhos"></nav>
+<footer><kbd>☰ &nbsp; MENU</kbd> Abrir o link bloqueado ou voltar ao início</footer>
+</main>
 <script>
-// Para trocar os atalhos, edite esta lista: nome, endereço, cor, símbolo
-const S=[["Pesquisar","app://buscar","#b98500","⌕"],["Google","https://www.google.com","#2f6fdb","G"],["YouTube","https://www.youtube.com","#d7263d","▶"],["Twitch","https://www.twitch.tv","#7b3fe4","T"],["g1","https://g1.globo.com","#a8140a","g1"],["ge","https://ge.globo.com","#067a3f","ge"],["UOL","https://www.uol.com.br","#d96c00","U"],["Wikipédia","https://pt.wikipedia.org","#56667a","W"]];
-g.innerHTML=S.map(([n,u,c,i])=>`<a href="${u}" style="background:${c}"><b>${i}</b>${n}</a>`).join('');
-const a=g.children;let f=0;a[0].focus();
+const icons=[
+'<svg viewBox="0 0 60 60" fill="none" stroke="white" stroke-width="5.5" stroke-linecap="round"><circle cx="25" cy="25" r="19"/><path d="m39 39 16 16"/></svg>',
+'G',
+'<svg viewBox="0 0 72 60"><rect x="1" y="6" width="70" height="48" rx="13" fill="white"/><path d="M30 18v24L50 30z" fill="#dc152d"/></svg>',
+'<svg viewBox="0 0 60 60" fill="white"><path fill-rule="evenodd" d="M11 4H55V36L42 49H31L22 57H15V49H5V15ZM15 9V39H24V47L32 39H42L50 31V9Z"/><path d="M25 16h5v14h-5zm12 0h5v14h-5z"/></svg>',
+'g1','ge','UOL','W'];
+const S=[
+['Pesquisar','app://buscar','#187eb2','#0d547c'],
+['Google','https://www.google.com','#3776d8','#214ca0'],
+['YouTube','https://www.youtube.com','#e92036','#ae0b24'],
+['Twitch','https://www.twitch.tv','#8c53ec','#5425aa'],
+['g1','https://g1.globo.com','#d1392d','#931813'],
+['ge','https://ge.globo.com','#0c9865','#05603d'],
+['UOL','https://www.uol.com.br','#de7713','#a23d12'],
+['Wikipédia','https://pt.wikipedia.org','#63758d','#364458']];
+const grid=document.getElementById('g');
+grid.innerHTML=S.map(([n,u,c,v],i)=>'<a href="'+u+'" style="--light:'+c+';--dark:'+v+'"><b aria-hidden="true">'+icons[i]+'</b>'+n+'</a>').join('');
+const a=grid.children;let f=0;a[0].focus();
 function mv(x){if(a[f+x])f+=x;a[f].focus()}
-function st(v){q.textContent=' · '+v+' bloqueios nesta sessão'}
+function st(v){document.getElementById('q').textContent=v+(v==1?' bloqueio':' bloqueios')+' nesta sessão'}
 function ok(){a[f].click()}
-function t(){const n=new Date();h.textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});d.textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
+function t(){const n=new Date();document.getElementById('h').textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('d').textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
 t();setInterval(t,1000);
-</script>
+</script></html>

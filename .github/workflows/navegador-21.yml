@@ -97,6 +97,15 @@ jobs:
           adb shell wm density 213
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am start -W -n br.navegador.edicao21/br.navegador.MainActivity
+          sleep 4
+          # Only the bundled, offline home screen on a fresh emulator.
+          adb exec-out screencap -p > /tmp/initial.png
+          adb shell am force-stop br.navegador.edicao21
+          if command -v convert >/dev/null; then
+            convert /tmp/initial.png -resize 800x450 -quality 82 /tmp/initial.jpg
+            base64 -w 6000 /tmp/initial.jpg | sed 's/^/HOME_CHECK=/'
+          fi
           adb shell am instrument -w br.navegador.edicao21.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/result.txt
           grep -E '^OK \([3-9] tests\)' /tmp/result.txt
   publish:
