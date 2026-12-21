@@ -92,7 +92,7 @@ private class TvBrowser(context: Context) : WebView(context) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun OfficialPlayer(channel: Channel, close: () -> Unit) {
+fun OfficialPlayer(channel: Channel, interactive: Boolean, close: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var loading by remember { mutableStateOf(true) }
@@ -132,7 +132,7 @@ fun OfficialPlayer(channel: Channel, close: () -> Unit) {
                     }
                     override fun onPageFinished(view: WebView, url: String) {
                         loading = false
-                        view.requestFocus()
+                        if (interactive) view.requestFocus()
                     }
                 }
                 webChromeClient = object : WebChromeClient() {
@@ -157,7 +157,10 @@ fun OfficialPlayer(channel: Channel, close: () -> Unit) {
         callback?.onCustomViewHidden()
         browser?.requestFocus()
     }
-    BackHandler { if (fullscreen != null) leaveFull() else close() }
+    BackHandler(fullscreen != null) { leaveFull() }
+    LaunchedEffect(interactive) {
+        if (interactive) browser?.requestFocus() else if (fullscreen != null) leaveFull()
+    }
     DisposableEffect(browser, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -185,15 +188,10 @@ fun OfficialPlayer(channel: Channel, close: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = close) { Text("Voltar") }
-                Text(channel.name, Modifier.weight(1f), maxLines = 1)
-                if (browser != null) TextButton(onClick = { retry() }) { Text("Recarregar") }
-            }
             if (loading && !failure && browser != null) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (browser == null || failure) {
-                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center) {
+                    if (browser != null) TextButton(onClick = { retry() }) { Text("Recarregar") }
                     Text(if (browser == null) "WebView indisponível neste aparelho. Atualize o sistema ou use Minha lista."
                         else "A página da emissora não abriu. Verifique a internet ou escolha outro canal.")
                 }

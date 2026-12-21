@@ -36,16 +36,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val Ink = Color(0xFF080E19)
+private val Ink = Color(0xFF090D17)
 private val Panel = Color(0xFF18263D)
-private val Mint = Color(0xFF51EAD5)
+private val Mint = Color(0xFF70F6CD)
 private val Soft = Color(0xFFB6C7DD)
-private val demo = Station("Teste local", "asset:///teste.mp4")
-private enum class Page(val label: String) {
-    HOME("TV aberta"), LIST("Minha lista"), SAVED("Favoritos"), IMPORT("Importar")
-}
-
+val demo = Station("Teste local", "asset:///teste.mp4")
 class MainActivity : ComponentActivity() {
+    var routeKey: ((android.view.KeyEvent) -> Boolean)? = null
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        routeKey?.invoke(event) == true || super.dispatchKeyEvent(event)
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     private val model by viewModels<LibraryModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,14 +62,14 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Ink, surface = Panel)) {
-                Surface(Modifier.fillMaxSize(), color = Ink) { Nexus(model) }
+                Surface(Modifier.fillMaxSize(), color = Ink) { Television(model, this@MainActivity) }
             }
         }
     }
 }
 
 @Composable
-private fun Action(label: String, modifier: Modifier = Modifier, selected: Boolean = false,
+fun Action(label: String, modifier: Modifier = Modifier, selected: Boolean = false,
                    enabled: Boolean = true, onClick: () -> Unit) {
     var focus by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
@@ -79,143 +88,7 @@ private fun Action(label: String, modifier: Modifier = Modifier, selected: Boole
 }
 
 @Composable
-private fun Nexus(model: LibraryModel) {
-    val state by model.state.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf(Page.HOME) }
-    var playing by remember { mutableStateOf<Station?>(null) }
-    var official by remember { mutableStateOf<Channel?>(null) }
-    var askScan by remember { mutableStateOf(false) }
-    var scanning by remember { mutableStateOf(false) }
-    var search by rememberSaveable { mutableStateOf("") }
-    val scroll = rememberLazyListState()
-    val homeFocus = remember { FocusRequester() }
-    val library = state.library
-    val visible = remember(library, page, search) {
-        library.stations.filter {
-            (page != Page.SAVED || it.url in library.favorites) &&
-                (page == Page.HOME || it.title.contains(search, true) || it.group.contains(search, true))
-        }
-    }
-    val selectedChannel = official
-    if (selectedChannel != null) {
-        OfficialPlayer(selectedChannel) { official = null }
-        return
-    }
-    if (scanning) {
-        TuneScreen(onDone = {
-            scanning = false
-            model.saveScanned(it)
-        }, cancel = { scanning = false })
-        return
-    }
-    if (askScan) AlertDialog(
-        onDismissRequest = { askScan = false },
-        title = { Text("Buscar canais no GitHub?") },
-        text = { Text("O aparelho consulta a lista brasileira iptv-org e testa sinais de TV aberta pela internet. Os provedores recebem sua conexão. A busca usa dados e pode levar alguns minutos. Use apenas fontes que você pode acessar. O resultado substitui a sintonia anterior e preserva suas importações manuais.") },
-        confirmButton = { TextButton(onClick = { askScan = false; scanning = true }) { Text("Iniciar busca") } },
-        dismissButton = { TextButton(onClick = { askScan = false }) { Text("Cancelar") } }
-    )
-    val now = playing
-    if (now != null) {
-        Video(now) { playing = null }
-        return
-    }
-    BackHandler(page != Page.HOME) { page = Page.HOME }
-    LaunchedEffect(page) {
-        scroll.scrollToItem(0)
-        homeFocus.requestFocus()
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-        val wide = maxWidth >= 640.dp
-        Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 32.dp else 16.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                if (wide) Text("NEXUS TV+", color = Mint, fontSize = 21.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(end = 16.dp))
-                Page.entries.forEach { target ->
-                    val current = target == page
-                    Action(target.label, if (current) Modifier.focusRequester(homeFocus) else Modifier, current) {
-                        search = ""
-                        page = target
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            LazyColumn(Modifier.weight(1f), state = scroll, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if (state.message.isNotBlank()) item { Text(state.message, color = Soft) }
-                if (state.locked) item { Action("Tentar abrir novamente") { model.reload() } }
-                if (page == Page.HOME) {
-                    item {
-                        Text(if (wide) "Canais ao vivo" else "NEXUS TV+  /  TV aberta",
-                            fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    }
-                    items(openTv.chunked(if (wide) 3 else 1)) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { channel ->
-                                LiveCard(channel, Modifier.weight(1f)) { official = channel }
-                            }
-                        }
-                    }
-                    item {
-                        Text("Players oficiais pela internet. Use as setas para mover o cursor e OK para clicar.", color = Soft)
-                    }
-                    item {
-                        Action("Buscar canais no GitHub", enabled = !state.busy && !state.locked) { askScan = true }
-                    }
-                    val tuned = library.stations.filter { it.tuned }
-                    if (tuned.isNotEmpty()) item {
-                        Text("Sintonia local", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                    }
-                    items(tuned) { item ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Action(item.title, Modifier.weight(1f)) { playing = item }
-                            val star = item.url in library.favorites
-                            Action(if (star) "★" else "☆", selected = star, enabled = !state.busy) { model.toggle(item) }
-                        }
-                    }
-                    item { Action("Teste de imagem e som") { playing = demo } }
-                } else if (page == Page.IMPORT) {
-                    item { ImportPanel(model, state) }
-                } else {
-                    item {
-                        Text(if (page == Page.SAVED) "Favoritos" else "Minha lista", fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold)
-                    }
-                    if (page != Page.HOME && library.stations.isNotEmpty()) item {
-                        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),
-                            singleLine = true, label = { Text("Buscar por nome ou grupo") })
-                    }
-                    if (visible.isEmpty() && !state.busy && !state.locked) item {
-                        when {
-                            library.stations.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Adicione uma lista M3U ou um endereço HTTPS para assistir.", color = Soft)
-                                Action("Importar lista") { page = Page.IMPORT }
-                            }
-                            search.isNotBlank() -> Text("Nenhum resultado para a busca.", color = Soft)
-                            else -> Text("Use a estrela ao lado de um item para adicioná-lo aqui.", color = Soft)
-                        }
-                    }
-                    items(visible) { station ->
-                        val saved = station.url in library.favorites
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val name = listOf(station.group, station.title).filter(String::isNotBlank).joinToString("  /  ")
-                            Action(name, Modifier.weight(1f)) { playing = station }
-                            Action(if (saved) "★" else "☆", selected = saved, enabled = !state.busy) {
-                                model.toggle(station)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ImportPanel(model: LibraryModel, state: LibraryState) {
+fun ImportPanel(model: LibraryModel, state: LibraryState) {
     var raw by remember { mutableStateOf("") }
     var pickerError by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -253,22 +126,3 @@ private fun ImportPanel(model: LibraryModel, state: LibraryState) {
     )
 }
 
-@Composable
-private fun LiveCard(channel: Channel, modifier: Modifier, pick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
-    val tint = when (channel.name) {
-        "Rede Minas" -> Color(0xFF612944)
-        "Band Minas" -> Color(0xFF0D503D)
-        else -> Color(0xFF143E79)
-    }
-    Surface(onClick = pick, shape = shape, color = Color.Transparent,
-        modifier = modifier.onFocusChanged { focused = it.hasFocus }
-            .border(3.dp, if (focused) Mint else Color.Transparent, shape)) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(tint, Panel)))
-            .padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("▶  " + channel.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 21.sp)
-            Text(channel.info, color = Color(0xFFE0E9F6), fontSize = 14.sp)
-        }
-    }
-}

@@ -22,17 +22,24 @@ import kotlinx.coroutines.*
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-private fun fetchCandidates(): List<List<Station>> {
-    val connection = URL(TuningCatalog.source).openConnection() as HttpsURLConnection
+private fun downloadList(url: String): String {
+    val connection = URL(url).openConnection() as HttpsURLConnection
     return try {
         connection.connectTimeout = 10000
         connection.readTimeout = 10000
         connection.instanceFollowRedirects = false
         check(connection.responseCode == 200)
-        TuningCatalog.candidates(connection.inputStream.use { Playlist.read(it) }).also { check(it.isNotEmpty()) }
+        connection.inputStream.use { Playlist.read(it) }
     } finally {
         connection.disconnect()
     }
+}
+
+private suspend fun fetchCandidates() = coroutineScope {
+    val raw = listOf(TuningCatalog.alternate, TuningCatalog.source).map { address ->
+        async(Dispatchers.IO) { runCatching { downloadList(address) }.getOrDefault("") }
+    }.awaitAll().joinToString("\n")
+    withContext(Dispatchers.Default) { TuningCatalog.candidates(raw).also { check(it.isNotEmpty()) } }
 }
 
 private suspend fun checkVideo(player: ExoPlayer, station: Station): Boolean {
@@ -64,7 +71,7 @@ private suspend fun checkVideo(player: ExoPlayer, station: Station): Boolean {
 }
 
 @Composable
-fun TuneScreen(onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
+fun TuneScreen(quick: Boolean, onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val preview = remember { TextureView(context) }
@@ -82,19 +89,22 @@ fun TuneScreen(onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
     LaunchedEffect(Unit) {
         focus.requestFocus()
         try {
-            val groups = withContext(Dispatchers.IO) { fetchCandidates() }
+            val rounds = TuningCatalog.rounds(fetchCandidates(), quick)
             val player = ExoPlayer.Builder(context).build()
             try {
                 player.volume = 0f
                 player.setVideoTextureView(preview)
-                for ((index, candidates) in groups.withIndex()) {
-                    ensureActive()
-                    title = "Testando " + candidates.first().title
-                    progress = (index + 1).toString() + " de " + groups.size
-                    for (item in candidates) {
+                val accepted = mutableSetOf<String>()
+                for (round in rounds) {
+                    for (item in round) {
+                        ensureActive()
+                        val key = if (quick) TuningCatalog.network(item.title) ?: continue else item.title
+                        if (key in accepted || found.any { it.url == item.url }) continue
+                        title = item.title
+                        progress = if (quick) "Busca rápida" else "TV aberta"
                         if (checkVideo(player, item)) {
+                            accepted.add(key)
                             found = found + item
-                            break
                         }
                     }
                 }
@@ -117,7 +127,8 @@ fun TuneScreen(onDone: (List<Station>) -> Unit, cancel: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(if (failed) title else "Sintonizando  ·  " + title, style = MaterialTheme.typography.titleLarge)
+        if (!failed && found.isNotEmpty()) Text(found.takeLast(3).joinToString("   /   ") { it.title }, color = MaterialTheme.colorScheme.primary)
         if (!failed) {
             Text(progress + "   •   Com vídeo: " + found.size)
             AndroidView(factory = { preview }, modifier = Modifier.weight(1f, fill = false)

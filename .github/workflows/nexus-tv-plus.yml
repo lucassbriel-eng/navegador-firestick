@@ -39,7 +39,7 @@ jobs:
           grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
   preview:
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-nexus-0.2.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-nexus-0.3.0]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,9 +52,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mv app-debug.apk NEXUS-TV-Plus-0.2.0.apk
-          sha256sum NEXUS-TV-Plus-0.2.0.apk > SHA256SUMS.txt
-          gh release create nexus-tv-plus-v0.2.0 NEXUS-TV-Plus-0.2.0.apk SHA256SUMS.txt \
+          mv app-debug.apk NEXUS-TV-Plus-0.3.0.apk
+          sha256sum NEXUS-TV-Plus-0.3.0.apk > SHA256SUMS.txt
+          gh release create nexus-tv-plus-v0.3.0 NEXUS-TV-Plus-0.3.0.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "NEXUS TV+ 0.2.0 • TV aberta (teste)" \
-            --notes "APK Android de depuração. TV aberta pela internet e busca opcional com validação de vídeo no aparelho. A disponibilidade depende da região e da conexão. A assinatura de teste pode diferir de versões anteriores."
+            --title "NEXUS TV+ 0.3.0 • Guia ao vivo (teste)" \
+            --notes "APK Android de depuração. NEXUS TV+ Live instala em paralelo à versão 0.2. Guia com prévia, troca por setas, favoritos e busca rápida local de Globo, SBT e Record. Disponibilidade sujeita à fonte, ao aparelho e à região."
