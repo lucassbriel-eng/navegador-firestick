@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Use only on the disposable emulator provisioned by the navigation job.
+set -eu
+case "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" in 1) ;; *) exit 1 ;; esac
+check_screen() {
+    sleep 2
+    adb shell uiautomator dump /sdcard/guide.xml
+    adb exec-out cat /sdcard/guide.xml > /tmp/guide.xml
+    python3 - "$1" <<'PY'
+import sys
+from xml.etree import ElementTree as ET
+rows = [(e.get("text"), e.get("bounds")) for e in ET.parse('/tmp/guide.xml').iter('node') if e.get("text")]
+print(rows[:27])
+assert any(sys.argv[1] in text for text, bounds in rows), sys.argv[1]
+PY
+}
+adb shell wm size 1280x720
+adb shell wm density 213
+adb shell am start -W -n br.com.nexustv.live/br.com.nexustv.MainActivity
+check_screen 'Sintonizar canais'
+adb shell input keyevent KEYCODE_DPAD_CENTER
+check_screen 'Cancelar'
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
+check_screen '★'
+adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+check_screen 'TV Cultura'
+adb shell input keyevent KEYCODE_BACK
+adb shell wm size 720x1280
+adb shell wm density 320
+check_screen 'Sintonizar canais'
