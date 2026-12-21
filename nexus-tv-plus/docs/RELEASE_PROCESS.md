@@ -1,6 +1,6 @@
 # Compilação e distribuição
 
-O projeto usa o identificador provisório br.com.nexustv e a versão 0.1.0-dev. O artefato de depuração serve para testes. O processo ainda não produz uma versão de loja.
+O projeto usa o identificador provisório br.com.nexustv e a versão 0.2.0-dev. O artefato de depuração serve para testes. O processo ainda não produz uma versão de loja.
 
 1. Conferir o commit e a execução **NEXUS TV+ Android** no GitHub Actions. O fluxo **APK** da raiz compila o navegador.
 2. Após sucesso, abrir **Artifacts**, baixar **nexus-tv-plus-debug** e extrair app-debug.apk.
@@ -12,3 +12,5 @@ O projeto usa o identificador provisório br.com.nexustv e a versão 0.1.0-dev. 
 Definir identificador definitivo, versionamento, custódia da chave de assinatura, canal de distribuição e política de atualização. Validar o APK, assinatura e migração dos dados sobre a versão anterior. Gerar notas, manual de instalação e guia de uso. Uma instalação pode exigir confirmação do sistema.
 
 Os builds de depuração criados em ambientes diferentes podem usar chaves distintas. Uma falha de atualização por assinatura requer uma compilação compatível. Para uma regressão de produção, interromper a distribuição e preparar versão corretiva com código de versão superior e migração validada.
+
+Para esta versão, uma execução na main com o marcador de publicação do NEXUS gera a prévia nexus-tv-plus-v0.2.0 com APK de depuração e SHA256SUMS.txt. A prévia fica separada do lançamento do navegador.

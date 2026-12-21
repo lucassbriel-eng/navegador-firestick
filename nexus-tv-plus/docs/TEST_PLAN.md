@@ -16,3 +16,12 @@ Execute `gradle testDebugUnitTest assembleDebug` na pasta nexus-tv-plus. Playlis
 | R06 | Percorrer as abas em TV com o direcional e repetir em tela estreita com toque. | Foco visível, controles alcançáveis e nenhuma dependência de mouse. |
 
 Registrar modelo, sistema, versão do app, tipo de mídia e resultado. Usar dados de teste sem credenciais. Antes da distribuição, testar também troca de orientação, migração, pouca memória, falha do Keystore e interrupção durante a escrita.
+
+## TV aberta
+
+TuningTest acrescenta cinco testes de seleção por identificador, restrições de URL, deduplicação, preservação de importações e favoritos e navegação dos players oficiais.
+
+- Abrir cada player pelo direcional, iniciar vídeo, entrar em tela cheia, voltar e garantir que o áudio pare.
+- Cancelar uma busca, repetir sem rede e confirmar que as importações anteriores permanecem.
+- Em rede funcional, conferir que o player exibe a prévia sem som e que a lista final exclui tentativas sem vídeo. Abrir um resultado com áudio.
+- Confirmar que salvar uma busca parcial atualiza somente itens sintonizados. Reabrir após atualizar uma instalação que não continha o campo tuned.

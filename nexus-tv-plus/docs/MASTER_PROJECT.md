@@ -6,7 +6,7 @@ Esta edição de engenharia consolida o documento original e as decisões recupe
 
 ## Primeira entrega
 
-O app abre sem conta, reproduz um clipe original de diagnóstico e mantém uma biblioteca local de endereços HTTPS, grupos e favoritos. A lista pode ser importada sem publicar seus dados. As fontes particulares permanecem separadas do futuro catálogo oficial. Nenhuma emissora foi homologada.
+O app abre sem conta, reproduz um clipe original de diagnóstico e mantém uma biblioteca local de endereços HTTPS, grupos e favoritos. A lista pode ser importada sem publicar seus dados. As fontes particulares permanecem separadas do futuro catálogo oficial. A tela TV aberta reúne três players oficiais e uma busca local opcional. Falta homologação por modelo de aparelho.
 
 ## Experiência planejada
 

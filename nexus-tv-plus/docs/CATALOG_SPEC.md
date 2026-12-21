@@ -1,10 +1,20 @@
-# Catálogo e sincronização
+# TV aberta pela internet
 
-A versão inicial vem sem canais oficiais, filmes ou séries. O teste local tem finalidade de diagnóstico. Uma lista particular é lida uma vez por importação. Os campos reconhecidos são URL, nome depois da vírgula em EXTINF e group-title. Um manifesto HLS contendo diretivas EXT-X deve ser aberto pelo endereço HTTPS do próprio manifesto.
+A tela inicial abre os players nas páginas das emissoras. Não extrai nem redistribui fluxos de mídia. Em 21/12/2026 os três players exibiram imagem no navegador de teste. Ainda falta validar a reprodução em cada modelo de TV e Fire Stick.
 
-## Candidatos para análise futura
+| Emissora | Origem | Acesso |
+| --- | --- | --- |
+| TV Cultura | [Cultura Play](https://culturaplay.tvcultura.com.br/channels/14) | Player de incorporação publicado pelo serviço |
+| Rede Minas | [Rede Minas](https://redeminas.tv/aovivo/) | Página da emissora com seu player |
+| Band Minas | [Band](https://www.band.com.br/ao-vivo/band-minas-gerais) | Página regional com seu player |
 
-Prioridade de pesquisa para Globo Minas, Globo São Paulo, Globo Rio de Janeiro, SBT, Record, Band, SBT Minas, Record Minas e Band Minas. Avaliar ainda RedeTV!, TV Brasil, Rede Minas, TV Cultura, TV Aparecida, Canção Nova, Rede Vida, TV Câmara, TV Senado e TV Justiça. Nenhuma dessas referências indica autorização, validação ou disponibilidade.
+## Sintonia local opcional
+
+A busca importa no aparelho uma [revisão da lista brasileira do iptv-org](https://github.com/iptv-org/iptv/blob/577790691b369b4393dd25ca5e2422f5005d6a0d/streams/br.m3u). A revisão fixa evita mudanças silenciosas nos destinos. A lista de identificadores em TuningCatalog.kt limita os candidatos a canais abertos de programação geral, cultura e emissoras regionais. Canais dedicados a religião, política e TV paga estão fora da seleção. O filtro é por emissora e não classifica programas individuais.
+
+O app tenta até três endereços HLS HTTPS por identificador. Cada tentativa tem até 10,5 segundos para apresentar um quadro de vídeo ao vivo com dimensões válidas e avançar pelo menos 1,5 segundo. O primeiro resultado aceito por identificador entra na sintonia. Não há garantia de continuidade, de áudio ou de correspondência entre o conteúdo e o nome informado pela lista.
+
+Uma nova busca com resultados substitui somente o lote sintonizado, inclusive ao salvar parcialmente. Uma busca vazia, interrompida ou cancelada conserva o estado anterior. O comando de exclusão em Importar apaga toda a biblioteca local. A busca não incorpora os endereços ao APK.
 
 ## Protocolo proposto
 

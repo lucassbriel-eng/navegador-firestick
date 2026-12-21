@@ -9,3 +9,5 @@ O arquivo contém um vetor de inicialização de 12 bytes seguido pelo conteúdo
 Proposta para Room: Source, Channel, Stream, Favorite, Program, Media, Episode e Progress. Usar identificadores estáveis por origem, índices de canal e horário, e vínculo de favorito independente de URLs temporárias. Proteger dados particulares também na migração.
 
 Para migrar, ler o formato antigo, validar contagem e favoritos, gravar em transação e reabrir antes de remover o original. Testar interrupção e falta de espaço. A recuperação entre instalações depende de um futuro backup protegido.
+
+Na versão 0.2, o indicador opcional tuned identifica itens da busca local. Registros anteriores assumem falso e continuam manuais. Na troca de lote, a estação manual prevalece em colisões de endereço. Os favoritos da sintonia podem acompanhar o nome estável da estação na troca de URL.
