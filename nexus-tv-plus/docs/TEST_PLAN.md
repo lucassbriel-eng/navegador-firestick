@@ -17,15 +17,10 @@ Execute `gradle testDebugUnitTest assembleDebug` na pasta nexus-tv-plus. Playlis
 
 Registrar modelo, sistema, versão do app, tipo de mídia e resultado. Usar dados de teste sem credenciais. Antes da distribuição, testar também troca de orientação, migração, pouca memória, falha do Keystore e interrupção durante a escrita.
 
-## TV aberta
+## TV Aberta 5
 
-TuningTest acrescenta sete testes de seleção por identificador, restrições de URL, deduplicação, preservação de importações e favoritos e navegação do player oficial, cobertura das três redes e exclusão de afiliadas.
+TuningTest e LineupTest verificam a escolha de fontes, prioridade, exclusões e troca circular. AutomaticTest confere o intervalo de atualização, a primeira abertura, respostas vazias e parciais, mudança de origem, favoritos, itens manuais e categorias.
 
-- Abrir cada player pelo direcional, iniciar vídeo, entrar em tela cheia, voltar e garantir que o áudio pare.
-- Cancelar uma busca, repetir sem rede e confirmar que as importações anteriores permanecem.
-- Em rede funcional, conferir que o player exibe a prévia sem som e que a lista final exclui tentativas sem vídeo. Abrir um resultado com áudio.
-- Confirmar que salvar uma busca parcial atualiza somente itens sintonizados. Reabrir após atualizar uma instalação que não continha o campo tuned.
+O teste de interface roda em um emulador descartável com o clipe local de 12 segundos. Apenas a cópia do teste usa canais simulados e permite captura de tela. O teste espera que a sintonia preencha a lista sozinha, move o foco, marca favorito, amplia e retorna. Reinicia em modo retrato e verifica a persistência e o toque. A compilação para download ocorre em outro ambiente, com fontes de rede e proteção de tela.
 
-## Guia 0.4
-
-LineupTest verifica prioridade de fontes nativas e retorno circular pelos canais, alternância entre redes e exclusão de identificadores fora da seleção. A automação de navegação em emulador verifica a tela inicial em duas orientações, abertura e cancelamento da sintonia e favoritos via direcional e abertura por toque no modo retrato. O teste em Fire TV deve cobrir o tempo até a troca de canal em rede real e o retorno ao vídeo após abrir o guia.
+Em aparelho físico, conferir o primeiro quadro, o áudio, a continuidade durante a atualização, as limitações de decodificação simultânea e a reconexão depois de uma queda de internet. Conferir novamente após seis horas e em conexão lenta.

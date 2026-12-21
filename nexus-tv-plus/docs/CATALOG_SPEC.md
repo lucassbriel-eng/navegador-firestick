@@ -2,19 +2,19 @@
 
 O único player web pré-configurado é o [Cultura Play](https://culturaplay.tvcultura.com.br/channels/14). Rede Minas e Band Minas ficam fora do guia e da busca. A Band nacional e a Band Rio são distintas da afiliada mineira.
 
-## Sintonia local opcional
+## Sintonia automática local
 
-O TV Aberta consulta três revisões do GitHub após confirmação do usuário.
+O TV Aberta consulta as versões atuais de três índices do GitHub na abertura e a cada seis horas em uso. A função pode ser desligada em Ajustes.
 
-- [iptv-org](https://github.com/iptv-org/iptv/blob/eaf2e5fe2419d0aabd601b3c728d339d95f5fceb/streams/br.m3u)
-- [CatTV](https://github.com/SamuelSantos-R/cattv-playlist/blob/9a46d0fbb047adcbb1726fd6d2323388551464c6/playlist/br.m3u)
-- [IPTV Brasil](https://github.com/walacesssantos-TCX/iptv-brasil/blob/53f0f231e41820d82a7f60c1278e1eeab40d5e47/canais.m3u)
+- [iptv-org](https://github.com/iptv-org/iptv/blob/master/streams/br.m3u)
+- [CatTV](https://github.com/SamuelSantos-R/cattv-playlist/blob/main/playlist/br.m3u)
+- [IPTV Brasil](https://github.com/walacesssantos-TCX/iptv-brasil/blob/main/canais.m3u)
 
 Cada arquivo precisa conter candidatos HLS por HTTPS para Globo, SBT e Record. Um índice incompleto é descartado antes de combinar os resultados. A presença de um nome não comprova disponibilidade nem autorização. Os testes de vídeo são feitos no aparelho. Os sinais encontrados ficam na biblioteca local.
 
-O filtro usa uma seleção explícita de identificadores de TV aberta. Na busca rápida, alterna Globo, SBT e Record, incluindo afiliadas, até obter um sinal reproduzível por rede ou esgotar as opções. A busca completa testa os identificadores separadamente. Cada identificador admite até cinco endereços HLS HTTPS. O tempo máximo é de 10,5 segundos por tentativa. É necessário renderizar um quadro, reconhecer vídeo ao vivo e avançar por 1,5 segundo. Não há garantia de continuidade, de áudio ou de correspondência entre o conteúdo e o nome informado pela lista.
+O filtro usa uma seleção explícita de identificadores de TV aberta. O app prioriza duas rodadas de Globo, SBT e Record. Em seguida testa as demais opções, evitando endereços duplicados. Cada identificador admite até cinco endereços HLS HTTPS. O tempo máximo é de 10,5 segundos por tentativa. É necessário renderizar um quadro, reconhecer vídeo ao vivo e avançar por 1,5 segundo. Não há garantia de continuidade, de áudio ou de correspondência entre o conteúdo e o nome informado pela lista.
 
-Se houver resultado, a sintonia rápida substitui as três redes. A busca individual substitui somente a rede selecionada. A sintonia completa com resultados substitui o lote anterior, inclusive ao salvar parcialmente. Uma busca vazia ou cancelada conserva a biblioteca. O aplicativo mantém as importações manuais separadas dos resultados. O guia dá prioridade ao sinal nativo em caso de nomes iguais.
+Os primeiros sinais entram na lista assim que são confirmados. A busca vazia conserva a biblioteca. Resultados parciais não apagam a grade anterior se um índice estiver fora do ar ou se a cobertura cair muito. As importações manuais são mantidas.
 
 ## Protocolo proposto
 

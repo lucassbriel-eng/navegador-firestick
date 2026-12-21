@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import kotlinx.coroutines.*
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -110,7 +111,10 @@ fun AutomaticChannels(model: LibraryModel, enabled: Boolean, refresh: Int,
                     check(sources.groups.isNotEmpty())
                     scanning = true
                     withTimeout(6000) { while (!surface.isAvailable) delay(80) }
-                    val player = ExoPlayer.Builder(context).build()
+                    val buffer = DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(1800, 4500, 400, 900)
+                        .setPrioritizeTimeOverSizeThresholds(true).build()
+                    val player = ExoPlayer.Builder(context).setLoadControl(buffer).build()
                     try {
                         player.volume = 0f
                         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()

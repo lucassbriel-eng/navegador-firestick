@@ -32,7 +32,11 @@ adb shell wm size 1280x720
 adb shell wm density 213
 launchGuide
 sleep 5
-waitForLabel 'TV Cultura'
+waitForLabel 'TV Brasil'
+for attempt in 1 2 3 4; do
+    if ! grep -q 'Atualizando canais' /tmp/tv.xml; then break; fi
+    readScreen
+done
 shot TV
 grep -q 'TV Globo' /tmp/tv.xml
 if grep -Eqi 'Sintonizar canais|Buscar Globo|Rede Minas|Band Minas' /tmp/tv.xml; then exit 1; fi

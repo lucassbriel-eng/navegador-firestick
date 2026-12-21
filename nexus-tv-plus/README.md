@@ -1,30 +1,28 @@
 # TV Aberta
 
-Versão Android de teste 0.4.0-dev para reprodução pela internet. O guia numera os canais encontrados, as importações manuais e os players oficiais em uma lista. Os canais sintonizados têm preferência. O navegador do repositório continua em seu projeto original.
+Esta edição Android 0.5.0 abre diretamente no guia. O pacote de teste br.com.tvaberta.familia aparece como **TV Aberta 5** para que a versão anterior e seus dados possam continuar no aparelho. As instalações são independentes.
 
-## Instalação e sintonia
+## Assistir
 
-O pacote br.com.tvaberta.guia instala ao lado das versões anteriores. As bibliotecas são independentes. Para usar arquivos antigos na edição TV Aberta, importe as listas novamente. Os dados do app anterior não são migrados.
+Abra o app com internet. O primeiro uso busca sinais sem precisar de configuração. A lista aparece aos poucos. A TV Cultura tem um player oficial de reserva. Se o sinal direto estiver disponível, o guia dá prioridade a ele.
 
-1. Com **Sintonizar canais** em destaque, pressione OK e confirme a busca. O aparelho testa Globo, SBT e Record em rodadas e salva o primeiro sinal com vídeo de cada rede. Se houver resultado, a busca rápida substitui os sinais anteriores dessas três redes e mantém as demais emissoras. Se nenhum sinal for encontrado, a biblioteca é preservada.
-   Os atalhos **Buscar Globo**, **Buscar SBT** e **Buscar Record** aparecem para redes ainda sem sinal salvo. É possível testar uma rede por vez.
-2. Para procurar também afiliadas e outras redes abertas, entre em **Listas → Sintonizar toda a TV aberta**. A busca completa substitui a sintonia anterior quando produz resultados. Salvar parcialmente também substitui esse lote. As entradas manuais são preservadas.
-3. Para usar um arquivo próprio, abra **Listas**. Escolha um M3U em UTF-8 ou cole o conteúdo ou endereço HTTPS direto. O limite é de 1 MiB por importação e 2.000 itens. Um manifesto HLS requer o endereço de mídia.
-4. Para verificar a reprodução offline, use **Listas → Teste local de imagem e som**.
+| Ação | Controle remoto | Celular |
+| --- | --- | --- |
+| Ver outra emissora | Suba ou desça pela lista | Toque no canal |
+| Ampliar | OK | Toque na imagem |
+| Voltar ao guia | OK ou Voltar | Voltar ou Guia |
+| Trocar em tela cheia | Setas verticais, CH+/CH− ou número | Deslize para cima ou para baixo no vídeo nativo |
+| Favoritar | Seta direita na emissora | Toque na estrela |
+| Abrir categorias | Seta esquerda e depois setas laterais e OK | Toque na aba |
+| Localizar um canal | Menu no guia | Toque na lupa |
 
-## Controle remoto e toque
+A edição usa TV pela internet. Não requer antena física. A seleção automática exclui emissoras dedicadas a religião ou política, Band Minas e Rede Minas. Não filtra programas individuais. Os canais disponíveis dependem dos sinais e da conexão.
 
-| Contexto | Comando |
-| --- | --- |
-| Guia | Setas verticais para navegar, OK para prévia e outro OK para tela cheia. MENU abre a busca. Direita na emissora alterna a estrela. Esquerda volta ao menu superior. |
-| Menu superior | Esquerda e direita selecionam uma aba. Pressione OK e desça até a lista. |
-| Tela cheia | Para cima ou CH+ avança. Para baixo ou CH− retorna. Os números selecionam um canal após uma breve pausa. OK abre o guia. |
-| Player web | Menu ou Play/Pause alterna o cursor. Use as setas e OK para acionar o player do site. Voltar encerra o cursor. |
-| Celular | Toque na emissora para a prévia e no vídeo para ampliar. No vídeo nativo, deslize verticalmente para trocar ou toque para revelar os comandos. |
+## Atualização
 
-Com pelo menos dois sinais nativos, as setas percorrem esses sinais sem abrir sites durante a troca. Os demais canais continuam disponíveis no guia. Em Favoritos, a troca percorre a seleção.
+A cada seis horas o app verifica a lista enquanto está aberto. Se estava fechado, a verificação vencida acontece no próximo uso. A busca tem prioridade para Globo, SBT e Record. A primeira reprodução pode levar algum tempo. Sem resultados, a biblioteca anterior permanece disponível e o app tenta de novo. A seleção e a validação de mídia são locais. Veja a [política de fontes](docs/SOURCE_POLICY.md).
 
-A busca consulta três índices do GitHub sob confirmação. O resultado depende da conexão, do provedor e dos codecs. A seleção automática exclui emissoras dedicadas a religião e política. Não filtra programas individuais. A disponibilidade de cada canal é verificada no aparelho. Veja a [política de fontes](docs/SOURCE_POLICY.md).
+Em **Ajustes** é possível desligar a atualização, pedir uma nova verificação, reproduzir o clipe local de teste ou importar um M3U particular. Os dados particulares não são publicados. A importação aceita até 1 MiB de texto ou 2.000 itens HTTPS. A TV Cultura pode exigir interação no player oficial. Em tela cheia, Menu ou Play/Pause alterna o cursor desse player.
 
 ## Compilar
 

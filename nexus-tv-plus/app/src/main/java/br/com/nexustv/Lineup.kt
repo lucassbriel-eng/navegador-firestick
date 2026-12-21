@@ -10,12 +10,19 @@ data class Service(val title: String, val station: Station? = null, val web: Cha
 }
 
 fun lineup(library: Library): List<Service> {
-    val stations = library.stations.filterNot { TuningCatalog.excluded(it.title) || TuningCatalog.excluded(it.url) }.sortedBy {
-        when (TuningCatalog.network(it.title)) {
-            "Globo" -> 0
-            "SBT" -> 1
-            "Record" -> 2
-            else -> if (it.tuned) 3 else 4
+    val allowed = library.stations.filterNot {
+        TuningCatalog.excluded(it.title) || TuningCatalog.excluded(it.url)
+    }
+    val leaders = TuningCatalog.networks.mapNotNull { network ->
+        allowed.firstOrNull { it.tuned && TuningCatalog.network(it.title)==network }
+            ?: allowed.firstOrNull { TuningCatalog.network(it.title)==network }
+    }
+    val stations = leaders + allowed.filterNot { it in leaders }.sortedBy {
+        when {
+            !it.tuned -> 3
+            it.title in national -> 0
+            it.title in cultural -> 1
+            else -> 2
         }
     }
     val native = stations.map { Service(it.title, station = it) }
