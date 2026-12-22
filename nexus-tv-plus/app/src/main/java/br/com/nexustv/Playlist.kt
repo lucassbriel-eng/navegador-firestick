@@ -54,7 +54,7 @@ object Playlist {
         var title = ""
         var group = ""
         for (raw in text.removePrefix("\uFEFF").lineSequence()) {
-            val line = raw.trim()
+            val line = Brazuca.direct(raw.trim())
             if (line.startsWith("#EXT-X-", true)) {
                 throw IllegalArgumentException("Para HLS, cole o endereço HTTPS do manifesto.")
             }
@@ -64,6 +64,7 @@ object Playlist {
                 group = groupTag.find(line)?.groupValues?.get(1)?.take(60).orEmpty()
                 continue
             }
+            if (line.isEmpty() && raw.isNotBlank()){title="";meta="";group="";continue}
             if (line.isBlank() || line.startsWith('#')) continue
             val uri = if (line.length <= 4096) runCatching { URI(line) }.getOrNull() else null
             if (uri != null && uri.scheme == "https" && !uri.host.isNullOrBlank() &&
@@ -71,7 +72,7 @@ object Playlist {
                 fun tag(key:String)=Regex("""(?:^|\s)$key="([^"]*)""""+ "",RegexOption.IGNORE_CASE).find(meta)?.groupValues?.get(1).orEmpty()
                 fun time(key:String)=tag(key).toLongOrNull()?.let { if(it in 1..9999999999L) it*1000 else it } ?: 0L
                 val art=tag("tvg-logo").takeIf { it.startsWith("https://") && it.length<=1024 }.orEmpty()
-                items[line] = Station(title.ifBlank { uri.host }, line, group,cover=art,start=time("start"),end=time("stop"),synopsis=tag("description").take(400))
+                items[line] = Station(Brazuca.clean(title).ifBlank { uri.host }, line, group,cover=art,start=time("start"),end=time("stop"),synopsis=tag("description").take(400))
                 require(items.size <= 2000) { "Divida a lista em até 2.000 itens." }
             }
             meta = ""

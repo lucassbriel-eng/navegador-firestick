@@ -64,8 +64,26 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     val channel=channels.firstOrNull { it.key==selected }
     val currentIndex=channels.indexOf(channel)
     val starred=lib.favorites+webStars
-    val visible=remember(channels,pane,starred,query) {
-        channels.filter { inSection(it,pane,starred) && (it.title.contains(query,true)||it.subtitle.contains(query,true)) }
+    var names by remember { mutableStateOf(prefs.getStringSet("brazuca",emptySet()).orEmpty().toSet()) }
+    var fetching by remember { mutableStateOf(false) }
+    LaunchedEffect(pane,refresh){
+        if(pane==5){
+            fetching=true
+            try {
+                do {
+                    val fresh=Brazuca.index()
+                    if(fresh.isNotEmpty()){
+                        names=fresh
+                        prefs.edit().putStringSet("brazuca",fresh).apply()
+                    }
+                    fetching=false
+                    delay(REFRESH_MS)
+                } while(auto)
+            } finally { fetching=false }
+        }
+    }
+    val visible=remember(channels,pane,starred,query,names) {
+        channels.filter { (pane!=5 || (it.station?.tuned==true && Brazuca.matches(it.title,names))) && inSection(it,pane,starred) && (it.title.contains(query,true)||it.subtitle.contains(query,true)) }
     }
     val index=visible.indexOfFirst { it.key==focused }.takeIf { it>=0 }
         ?: visible.indexOf(channel).coerceAtLeast(0)
@@ -265,6 +283,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)){
             Action("‹  Voltar"){settings=false}
+            Text("Ao vivo → Brazuca cruza os nomes de quatro listas comunitárias com os sinais já testados. Nenhum complemento é instalado.",color=Fog)
             Text("Ajustes",fontSize=26.sp,fontWeight=FontWeight.Bold)
             Text("O app consulta listas do GitHub e verifica os canais pela internet. As listas ficam neste aparelho.",color=Fog)
             Action(if(auto) "Atualização automática ligada" else "Atualização automática desligada"){
@@ -322,7 +341,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             val rowHeight=if(wide)((listHeight-38.dp-(if(hint)36.dp else 0.dp))/7).coerceIn(42.dp,68.dp) else 55.dp
             Column(Modifier.offset(pad,listTop).width(side).height(listHeight)) {
                 Box(Modifier.fillMaxWidth().height(36.dp).background(Night),contentAlignment=Alignment.Center){
-                    Text(when{query.isNotBlank()->"Busca • "+query;pane==1->"Favoritos";pane==2->"Regionais";pane==3->"Cultura"
+                    Text(when{query.isNotBlank()->"Busca • "+query;pane==1->"Favoritos";pane==2->"Regionais";pane==3->"Cultura";pane==5->"Brazuca • TV aberta"
                         else->"Lista de canais"},fontSize=17.sp,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1)
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Night),state=listState,
@@ -333,6 +352,9 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                     }
                     if(visible.isEmpty())item{
                         Text(when{query.isNotBlank()->"Nenhum canal encontrado."
+                            pane==5 && fetching->"Consultando o índice Brazuca…"
+                            pane==5 && names.isEmpty()->"Índice indisponível. Reabra o filtro para tentar novamente."
+                            pane==5->"Nenhum sinal correspondente confirmado até agora."
                             pane==1->"Marque a estrela de um canal para vê-lo aqui."
                             sync.isNotBlank()->sync
                             else->"Nenhum canal disponível nesta categoria."},color=Fog,modifier=Modifier.padding(15.dp))

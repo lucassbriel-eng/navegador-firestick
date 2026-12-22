@@ -24,3 +24,7 @@ p=root/"MainActivity.kt"
 p.write_text(p.read_text().replace('window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)',''))
 p=root/"Television.kt"
 p.write_text(p.read_text().replace('if(auto)delay(8500)','if(auto)delay(120000)'))
+p=root/"Brazuca.kt"
+s=p.read_text()
+p.write_text(s[:s.index('    suspend fun index')]+'''    suspend fun index()=setOf("SBT","Record","Globo RJ")
+'''+s[s.index('    fun matches'):])

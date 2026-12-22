@@ -39,7 +39,7 @@ jobs:
           grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
   preview:
     needs: [android, navigation]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.7.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.8.0]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,14 +52,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mv app-debug.apk TV-Aberta-0.7.0.apk
-          sha256sum TV-Aberta-0.7.0.apk > SHA256SUMS.txt
-          gh release create tv-aberta-v0.7.0 TV-Aberta-0.7.0.apk SHA256SUMS.txt \
+          mv app-debug.apk TV-Aberta-0.8.0.apk
+          sha256sum TV-Aberta-0.8.0.apk > SHA256SUMS.txt
+          gh release create tv-aberta-v0.8.0 TV-Aberta-0.8.0.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "TV Aberta 0.7.0 • Guia integrado ao catálogo (teste)" \
-            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Catálogo por categoria, partidas com horário e listas M3U HTTPS pessoais. Não inclui filmes ou partidas. Disponibilidade sujeita à fonte, ao aparelho e à região."
+            --title "TV Aberta 0.8.0 • Importação nativa (teste)" \
+            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Sem aplicativo externo. Não inclui filmes ou partidas. Disponibilidade sujeita à fonte, ao aparelho e à região."
   navigation:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.7.0]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.8.0]')
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:

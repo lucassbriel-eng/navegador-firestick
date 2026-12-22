@@ -27,7 +27,7 @@ val Night = Color(0xff080a10)
 val Fog = Color(0xffc0c9dc)
 val Rail = Color(0xff1c202b)
 private val White = Color.White
-val tabs = listOf("Todos","Favoritos","Regionais","Cultura","Buscar")
+val tabs = listOf("Todos","Favoritos","Regionais","Cultura","Buscar","Brazuca")
 
 @Composable
 fun Filters(wide:Boolean, pane:Int, focus:Int, select:(Int)->Unit){
@@ -36,12 +36,12 @@ fun Filters(wide:Boolean, pane:Int, focus:Int, select:(Int)->Unit){
         tabs.forEachIndexed { i,label ->
             val active=focus==i
             Text(label,color=if(active)Night else if(i==pane)White else Fog,
-                fontWeight=FontWeight.SemiBold,fontSize=if(wide)14.sp else 12.sp,
+                fontWeight=FontWeight.SemiBold,fontSize=if(wide)14.sp else 11.sp,
                 modifier=Modifier.clip(RoundedCornerShape(16.dp)).background(when{
                     active->White
                     i==pane->Color(0xff254b86)
                     else->Color.Transparent
-                }).clickable{select(i)}.padding(if(wide)14.dp else 5.dp,6.dp), maxLines=1)
+                }).clickable{select(i)}.padding(if(wide)14.dp else 3.dp,6.dp), maxLines=1)
         }
     }
 }
@@ -82,7 +82,7 @@ private fun Badge(title:String) {
                 }
                 Box(Modifier.clip(RoundedCornerShape(5.dp)).background(if(title in cultural) Color(0xFF037256)
                     else Color(0xFF244979)).padding(horizontal=3.dp,vertical=2.dp),contentAlignment=Alignment.Center) {
-                    Text(tag,fontWeight=FontWeight.Bold,color=White,fontSize=if(tag.length>4) 10.sp else 12.sp,
+                    Text(tag,fontWeight=FontWeight.Bold,color=White,fontSize=if(tag.length>4) 10.sp else 11.sp,
                         lineHeight=14.sp,maxLines=1)
                 }
             }
