@@ -59,6 +59,14 @@ waitForLabel "Favoritos"
 grep -q "Lista de canais" /tmp/tv.xml && exit 1 || true
 grep -q 'SBT' /tmp/tv.xml
 adb shell input keyevent KEYCODE_BACK
+waitForLabel 'Lista de canais'
+for key in LEFT UP RIGHT RIGHT CENTER; do
+    adb shell input keyevent KEYCODE_DPAD_$key
+    sleep 0.45
+done
+waitForLabel 'MINHA LISTA'
+grep -q 'Filmes' /tmp/tv.xml
+if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell am force-stop "$app"
 adb shell wm size 720x1280
 adb shell wm density 320
@@ -82,7 +90,14 @@ readScreen
 if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 waitForLabel 'Lista de canais'
-adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+point=$(python3 - <<'PY'
+import re,xml.etree.ElementTree as X
+n=next(e for e in X.parse('/tmp/tv.xml').iter('node') if e.get('text')=='Jogos')
+l,t,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
+assert r>l and b>t
+print((l+r)//2,(t+b)//2)
+PY
+)
+adb shell input tap $point
 waitForLabel 'MINHA LISTA'
-grep -q 'Filmes' /tmp/tv.xml
-if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
+grep -q 'partidas' /tmp/tv.xml
