@@ -34,7 +34,7 @@ launchGuide
 waitForLabel "Ao vivo"
 adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 5
-waitForLabel 'TV Brasil'
+waitForLabel 'TV Gazeta'
 for attempt in 1 2 3 4; do
     if ! grep -q 'Atualizando canais' /tmp/tv.xml; then break; fi
     readScreen
@@ -45,7 +45,16 @@ grep -q "Jogos" /tmp/tv.xml
 grep -q "Ao vivo" /tmp/tv.xml
 grep -q 'TV Globo' /tmp/tv.xml
 if grep -Eqi 'Sintonizar canais|Buscar Globo|Rede Minas|Band Minas' /tmp/tv.xml; then exit 1; fi
-adb shell input keyevent KEYCODE_DPAD_DOWN
+for i in {1..6}; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.45; done
+waitForLabel 'TV Brasil'
+for i in {1..6}; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.45; done
+waitForLabel 'GloboNews'
+grep -q 'SporTV' /tmp/tv.xml
+grep -q 'Globo Minas' /tmp/tv.xml
+adb shell input keyevent KEYCODE_2
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+waitForLabel 'Lista de canais'
 sleep 1
 adb shell input keyevent KEYCODE_DPAD_RIGHT
 waitForLabel '★'
@@ -54,7 +63,7 @@ readScreen
 if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 waitForLabel 'Lista de canais'
-adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+for key in LEFT RIGHT CENTER; do adb shell input keyevent KEYCODE_DPAD_$key; sleep 0.45; done
 waitForLabel "Favoritos"
 grep -q "Lista de canais" /tmp/tv.xml && exit 1 || true
 grep -q 'SBT' /tmp/tv.xml
