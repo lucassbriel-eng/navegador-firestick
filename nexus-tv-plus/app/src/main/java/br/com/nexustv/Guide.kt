@@ -171,3 +171,10 @@ fun InfoStrip(item: Service, number: Int, status: String, wide: Boolean, guide: 
         }
     }
 }
+
+@Composable
+private fun Clock(){
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit){while(true){delay(15000);now=System.currentTimeMillis()}}
+    Text(SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(now)),color=White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+}
