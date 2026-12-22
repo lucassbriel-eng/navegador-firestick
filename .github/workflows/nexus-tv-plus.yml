@@ -139,3 +139,10 @@ jobs:
               print('GUIDE',E.tostring(p[0],encoding='unicode')[:350])
               print('GUIDE',[i.get('id') for i in root.findall('channel') if any(x in str(i.get('id')).lower() for x in ['globo','sbt','band','record','cultura'])][:24])
           PY
+          curl -fsSL --max-filesize 20000000 https://raw.githubusercontent.com/skyrisk/brazucaplay/master/logos/epg/epgbr.db -o /tmp/guide.db
+          python3 - <<'PY'
+          import sqlite3
+          db=sqlite3.connect("file:/tmp/guide.db?mode=ro&immutable=1",uri=True)
+          db.execute("PRAGMA trusted_schema=OFF")
+          print('SCHEMA',db.execute("SELECT sql FROM sqlite_master WHERE type='table' LIMIT 10").fetchall().__str__()[:650])
+          PY
