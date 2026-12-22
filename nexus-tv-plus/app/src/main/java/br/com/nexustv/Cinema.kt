@@ -55,11 +55,11 @@ private fun Station.note(now:Long):String {
     return period(now)+if(start>0)"  ·  "+SimpleDateFormat("dd/MM HH:mm",Locale.getDefault()).format(Date(start)) else ""
 }
 
-@Composable private fun ChipTV(label:String,on:Boolean=false,m:Modifier=Modifier,click:()->Unit){
+@Composable private fun ChipTV(label:String,on:Boolean=false,m:Modifier=Modifier,showFocus:Boolean=true,click:()->Unit){
     var focus by remember { mutableStateOf(false) }
     val shape=RoundedCornerShape(22.dp)
-    Text(label,fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=if(focus)ink else Color.White,
-        modifier=m.onFocusChanged{focus=it.isFocused}.clip(shape).background(if(focus)Color.White else if(on)blue else Color(0xff1c202b))
+    Text(label,fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=if(focus && showFocus)ink else Color.White,
+        modifier=m.onFocusChanged{focus=it.isFocused}.clip(shape).background(if(focus && showFocus)Color.White else if(on)blue else Color(0xff1c202b))
             .clickable(onClick=click).padding(horizontal=16.dp,vertical=12.dp),maxLines=1)
 }
 @Composable private fun Art(s:Station?,m:Modifier){
@@ -121,7 +121,7 @@ private fun Station.note(now:Long):String {
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=pad),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                 sections.forEachIndexed { idx,name ->
-                    ChipTV(name,page==name,Modifier.focusRequester(requests[idx])){
+                    ChipTV(name,page==name,Modifier.focusRequester(requests[idx]),page!="Ao vivo" || menuFocus==idx){
                         interact()
                         when(name){"Ao vivo"->live();"Ajustes"->settings();else->{navigate(name);q=""}}
                     }

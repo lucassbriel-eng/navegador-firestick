@@ -167,7 +167,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                     else if(code==K.KEYCODE_DPAD_RIGHT && e.repeatCount==0)visible.getOrNull(index)?.let{star(it)}
                     else {inTabs=true;topFocus=pane;previewKey=null}
                 }
-                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(activate) choose(cursor)
+                K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if(activate) choose(if(inTabs) -1 else index)
                 K.KEYCODE_MENU -> if(down) tab(4)
                 else -> return false
             }

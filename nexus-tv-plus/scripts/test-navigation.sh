@@ -55,7 +55,8 @@ if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 waitForLabel 'Lista de canais'
 adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
-waitForLabel 'Favoritos'
+waitForLabel "Favoritos"
+grep -q "Lista de canais" /tmp/tv.xml && exit 1 || true
 grep -q 'SBT' /tmp/tv.xml
 adb shell input keyevent KEYCODE_BACK
 adb shell am force-stop "$app"
