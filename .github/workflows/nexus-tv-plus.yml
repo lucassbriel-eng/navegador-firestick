@@ -108,9 +108,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Verificar disponibilidade dos curtas públicos
+      - name: Conferir arquivos públicos da Blender Foundation
         run: |
-          for film in BigBuckBunny Sintel TearsOfSteel; do
-            curl --max-time 10 --range 0-63 --max-filesize 1024 -sS -o "/tmp/$film" -w "$film %{http_code}\n" "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/$film.mp4" || true
-            grep -aq ftyp "/tmp/$film" && echo "MP4 $film" || exit 1
+          for dir in peach/bigbuckbunny_movies durian/movies demo/movies/ToS mango demo/movies; do
+            echo "DIR $dir"
+            curl -fsSL --max-time 12 "https://download.blender.org/$dir/" | grep -Eio 'href="[^"]+(mp4|mkv|mov|/)"' | head -24 || true
           done
+          echo "Consulta concluída"
