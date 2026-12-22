@@ -104,3 +104,20 @@ jobs:
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
           bash scripts/test-navigation.sh || { adb logcat -d -s AndroidRuntime:E | tail -40; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }
+  formats:
+    if: contains(github.event.head_commit.message, '[formatos]')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Inventário estático de formatos sem instalar ou executar o complemento
+        run: |
+          curl -fsSL --max-filesize 3000000 'https://raw.githubusercontent.com/vikingskoditeam/vikingskoditeam.github.io/master/matrix/plugin.video.BrazucaPlay.Matrix/plugin.video.BrazucaPlay.Matrix-2.1.4.zip' -o /tmp/pkg.zip
+          python3 - <<'PY'
+          import zipfile,collections,pathlib,re
+          z=zipfile.ZipFile('/tmp/pkg.zip')
+          print('FORMATS',collections.Counter(pathlib.Path(p).suffix for p in z.namelist()))
+          for f in z.infolist():
+              if f.file_size>3000000 or not f.filename.endswith(('.py','.txt','.json','.xml','.m3u','.m3u8')):continue
+              data=z.read(f)
+              print('ENTRY',ascii(f.filename)[:120],len(data),data.count(b'#EXTINF'),len(re.findall(rb'https?://[^\s"]{1,190}\.m3u8?',data)))
+          PY
