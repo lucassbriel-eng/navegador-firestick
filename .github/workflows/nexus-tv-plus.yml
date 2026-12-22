@@ -39,7 +39,7 @@ jobs:
           grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
   preview:
     needs: [android, navigation]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.8.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.9.0]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,14 +52,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mv app-debug.apk TV-Aberta-0.8.0.apk
-          sha256sum TV-Aberta-0.8.0.apk > SHA256SUMS.txt
-          gh release create tv-aberta-v0.8.0 TV-Aberta-0.8.0.apk SHA256SUMS.txt \
+          mv app-debug.apk TV-Aberta-0.9.0.apk
+          sha256sum TV-Aberta-0.9.0.apk > SHA256SUMS.txt
+          gh release create tv-aberta-v0.9.0 TV-Aberta-0.9.0.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "TV Aberta 0.8.0 • Importação nativa (teste)" \
-            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Sem aplicativo externo. Não inclui filmes ou partidas. Disponibilidade sujeita à fonte, ao aparelho e à região."
+            --title "TV Aberta 0.9.0 • Leitura do índice Vikings (teste)" \
+            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Confere o pacote do Vikings sem executar scripts. Sem lista compatível, exibe apenas emissoras da sintonia existente. Não inclui filmes ou partidas. Disponibilidade sujeita à fonte, ao aparelho e à região."
   navigation:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.8.0]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.9.0]')
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -104,20 +104,3 @@ jobs:
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
           bash scripts/test-navigation.sh || { adb logcat -d -s AndroidRuntime:E | tail -40; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }
-  formats:
-    if: contains(github.event.head_commit.message, '[formatos]')
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Inventário estático de formatos sem instalar ou executar o complemento
-        run: |
-          curl -fsSL --max-filesize 3000000 'https://raw.githubusercontent.com/vikingskoditeam/vikingskoditeam.github.io/master/matrix/plugin.video.BrazucaPlay.Matrix/plugin.video.BrazucaPlay.Matrix-2.1.4.zip' -o /tmp/pkg.zip
-          python3 - <<'PY'
-          import zipfile,collections,pathlib,re
-          z=zipfile.ZipFile('/tmp/pkg.zip')
-          print('FORMATS',collections.Counter(pathlib.Path(p).suffix for p in z.namelist()))
-          for f in z.infolist():
-              if f.file_size>3000000 or not f.filename.endswith(('.py','.txt','.json','.xml','.m3u','.m3u8')):continue
-              data=z.read(f)
-              print('ENTRY',ascii(f.filename)[:120],len(data),data.count(b'#EXTINF'),len(re.findall(rb'https?://[^\s"]{1,190}\.m3u8?',data)))
-          PY

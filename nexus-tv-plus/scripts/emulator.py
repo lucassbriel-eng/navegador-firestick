@@ -28,3 +28,5 @@ p=root/"Brazuca.kt"
 s=p.read_text()
 p.write_text(s[:s.index('    suspend fun index')]+'''    suspend fun index()=setOf("SBT","Record","Globo RJ")
 '''+s[s.index('    fun matches'):])
+p=root/"Vikings.kt"
+p.write_text(p.read_text().replace("suspend fun inspect()","suspend fun inspect()=Report(\"2.1.4\",emptyList())\n    suspend fun offlineUnused()"))

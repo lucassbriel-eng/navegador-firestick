@@ -75,7 +75,7 @@ private suspend fun checkVideo(player: ExoPlayer, station: Station): Boolean {
 
 // Small, silent render target. Opening the guide never interrupts a scan.
 @Composable
-fun AutomaticChannels(model: LibraryModel, enabled: Boolean, refresh: Int,
+fun AutomaticChannels(model: LibraryModel, enabled: Boolean, refresh: Int, extra:List<Station>,
                       current: String?, onStatus: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -107,7 +107,8 @@ fun AutomaticChannels(model: LibraryModel, enabled: Boolean, refresh: Int,
                 val found = mutableListOf<Station>()
                 var success = false
                 try {
-                    val sources = fetchCandidates()
+                    val original = fetchCandidates()
+                    val sources=original.copy(groups=original.groups+extra.groupBy { it.title }.values.toList())
                     check(sources.groups.isNotEmpty())
                     scanning = true
                     withTimeout(6000) { while (!surface.isAvailable) delay(80) }

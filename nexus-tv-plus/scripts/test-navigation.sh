@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
-app=br.com.tvaberta.familia8
+app=br.com.tvaberta.familia9
 function launchGuide(){
     adb shell am start -W -n "$app/br.com.nexustv.MainActivity"
 }
@@ -65,6 +65,7 @@ for key in LEFT LEFT CENTER; do
     sleep 0.5
 done
 waitForLabel "Brazuca • TV aberta"
+grep -q "Vikings" /tmp/tv.xml
 grep -q "SBT" /tmp/tv.xml
 if grep -q "TV Brasil" /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK

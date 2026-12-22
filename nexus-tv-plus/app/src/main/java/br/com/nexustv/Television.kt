@@ -29,6 +29,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     val lib=state.library
     val prefs=remember { activity.getSharedPreferences("live",0) }
     var auto by remember { mutableStateOf(prefs.getBoolean("sync",true)) }
+    var extraRefresh by remember { mutableIntStateOf(0) }
     var refresh by remember { mutableIntStateOf(0) }
     var sync by remember { mutableStateOf("") }
     var ready by remember { mutableStateOf(false) }
@@ -65,13 +66,21 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     val currentIndex=channels.indexOf(channel)
     val starred=lib.favorites+webStars
     var names by remember { mutableStateOf(prefs.getStringSet("brazuca",emptySet()).orEmpty().toSet()) }
+    var vikings by remember { mutableStateOf("Consultando Vikings…") }
+    var extra by remember { mutableStateOf(emptyList<Station>()) }
     var fetching by remember { mutableStateOf(false) }
     LaunchedEffect(pane,refresh){
         if(pane==5){
             fetching=true
             try {
                 do {
-                    val fresh=Brazuca.index()
+                    val report=Vikings.inspect()
+                    vikings=report.status
+                    val fresh=Brazuca.index()+report.items.map { it.title }
+                    if(report.items.isNotEmpty() && report.items!=extra){
+                        extra=report.items
+                        extraRefresh++
+                    }
                     if(fresh.isNotEmpty()){
                         names=fresh
                         prefs.edit().putStringSet("brazuca",fresh).apply()
@@ -275,7 +284,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                 listState.scrollToItem((cursor-2).coerceAtLeast(0))
         }
     }
-    AutomaticChannels(model,auto && !state.locked,refresh,
+    AutomaticChannels(model,auto && !state.locked,refresh+extraRefresh,extra,
         channel?.key?.takeIf { status=="Reproduzindo" }) { sync=it }
     if(demoMode){ Video(demo){demoMode=false};return }
     if(settings){
@@ -283,7 +292,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)){
             Action("‹  Voltar"){settings=false}
-            Text("Ao vivo → Brazuca cruza os nomes de quatro listas comunitárias com os sinais já testados. Nenhum complemento é instalado.",color=Fog)
+            Text("Ao vivo → Brazuca verifica o ZIP do Vikings e quatro índices comunitários. Sem lista compatível, mostra apenas canais da sintonia local. Nenhum script é executado.",color=Fog)
             Text("Ajustes",fontSize=26.sp,fontWeight=FontWeight.Bold)
             Text("O app consulta listas do GitHub e verifica os canais pela internet. As listas ficam neste aparelho.",color=Fog)
             Action(if(auto) "Atualização automática ligada" else "Atualização automática desligada"){
@@ -344,6 +353,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                     Text(when{query.isNotBlank()->"Busca • "+query;pane==1->"Favoritos";pane==2->"Regionais";pane==3->"Cultura";pane==5->"Brazuca • TV aberta"
                         else->"Lista de canais"},fontSize=17.sp,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1)
                 }
+                if(pane==5)Text(vikings,fontSize=12.sp,color=Sea,modifier=Modifier.padding(bottom=4.dp))
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Night),state=listState,
                     verticalArrangement=Arrangement.spacedBy(4.dp)){
                     itemsIndexed(visible,key={_,row->row.key}){i,row->

@@ -10,6 +10,7 @@ object Brazuca {
     private val aliases=mapOf("BAND" to "Band","GLOBO RJ" to "Globo RJ","GLOBO SP" to "Globo SP",
         "GLOBO" to "TV Globo","RECORD" to "Record","REDE TV" to "RedeTV!","SBT" to "SBT",
         "TV CULTURA" to "TV Cultura","TV GAZETA" to "TV Gazeta","TV BRASIL" to "TV Brasil")
+    fun canonical(title:String)=aliases[clean(title).uppercase().removeSuffix(" HD").removeSuffix(" SD").trim()]
     fun names(raw:String):Set<String> = raw.lineSequence().filter {
         it.startsWith("#EXTINF:") && it.contains("group-title=\"CANAIS ABERTOS\"",true)
     }.mapNotNull {
