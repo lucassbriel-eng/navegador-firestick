@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
-app=br.com.tvaberta.familia6
+app=br.com.tvaberta.familia7
 function launchGuide(){
     adb shell am start -W -n "$app/br.com.nexustv.MainActivity"
 }
@@ -40,6 +40,9 @@ for attempt in 1 2 3 4; do
     readScreen
 done
 shot TV
+grep -q "Filmes" /tmp/tv.xml
+grep -q "Jogos" /tmp/tv.xml
+grep -q "Ao vivo" /tmp/tv.xml
 grep -q 'TV Globo' /tmp/tv.xml
 if grep -Eqi 'Sintonizar canais|Buscar Globo|Rede Minas|Band Minas' /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_DPAD_DOWN
@@ -78,3 +81,7 @@ readScreen
 if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell input keyevent KEYCODE_BACK
 waitForLabel 'Lista de canais'
+adb shell input keyevent KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+waitForLabel 'MINHA LISTA'
+grep -q 'Filmes' /tmp/tv.xml
+if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi

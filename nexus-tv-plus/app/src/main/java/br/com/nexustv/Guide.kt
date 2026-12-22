@@ -22,117 +22,26 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
 
-val Sea = Color(0xFFFFDC99)
-val Night = Color(0xFF6C000B)
-val Fog = Color(0xFFFFE7DE)
-val Rail = Color(0xFF9B0310)
-val Paper = Color(0xFFFFFAF0)
+val Sea = Color(0xff92c3ff)
+val Night = Color(0xff080a10)
+val Fog = Color(0xffc0c9dc)
+val Rail = Color(0xff1c202b)
 private val White = Color.White
-val PanelRed = Color(0xAA780008)
-val tabs = listOf("TV","FAVORITOS","REGIONAIS","CULTURA","BUSCAR","AJUSTES","INÍCIO")
+val tabs = listOf("Todos","Favoritos","Regionais","Cultura","Buscar")
 
 @Composable
-fun Atmosphere() {
-    Canvas(Modifier.fillMaxSize()) {
-        val w=size.width
-        val h=size.height
-        drawRect(Brush.linearGradient(listOf(Color(0xFF760008),Color(0xFFBE0712),Color(0xFF82000B)),
-            start=Offset(w*.82f,0f),end=Offset(w*.42f,h*1.15f)))
-        drawRect(Brush.radialGradient(listOf(Color(0x70FD2923),Color.Transparent),Offset(.18f*w,h*.46f),w*.63f))
-        drawRect(Brush.verticalGradient(listOf(Color(0x550F0002),Color.Transparent),endY=h*.22f))
-    }
-}
-
-@Composable
-private fun Clock() {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while(true) { delay(15000); now=System.currentTimeMillis() } }
-    Text(SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(now)),color=White,fontSize=18.sp,
-        fontWeight=FontWeight.SemiBold,maxLines=1)
-}
-
-@Composable
-private fun TVIcon() {
-    Canvas(Modifier.size(30.dp,25.dp)) {
-        val w=size.width;val h=size.height
-        drawRoundRect(White,size=androidx.compose.ui.geometry.Size(w,h*.82f),
-            cornerRadius=androidx.compose.ui.geometry.CornerRadius(w*.16f))
-        drawPath(Path().apply {
-            moveTo(.4f*w,.2f*h);lineTo(.7f*w,.41f*h);lineTo(.4f*w,.62f*h);close()
-        },Rail)
-        drawLine(White,Offset(w*.28f,h*.96f),Offset(w*.72f,h*.96f),2.dp.toPx(),StrokeCap.Round)
-    }
-}
-
-@Composable
-fun Header(wide:Boolean, top:Dp, sync:String, pane:Int, focus:Int, select:(Int)->Unit, expand:()->Unit) {
-    val pad=if(wide) 30.dp else 14.dp
-    Column(Modifier.fillMaxWidth().height(top)) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            Canvas(Modifier.fillMaxHeight().width(if(wide) 260.dp else 185.dp)) {
-                val w=size.width;val h=size.height
-                drawPath(Path().apply{
-                    moveTo(0f,0f);lineTo(w,0f);lineTo(w*.84f,h);lineTo(0f,h);close()
-                },Brush.linearGradient(listOf(Color(0x16FFFFFF),Color(0x38FFFFFF),Color(0x03FFFFFF))))
-            }
-            Row(Modifier.fillMaxSize().padding(horizontal=pad),verticalAlignment=Alignment.CenterVertically) {
-                TVIcon()
-                Spacer(Modifier.width(9.dp))
-                Text("TV Aberta",color=White,fontWeight=FontWeight.Bold,fontSize=if(wide) 21.sp else 17.sp)
-                Spacer(Modifier.weight(1f))
-                if(wide && sync.isNotEmpty()) {
-                    Text(sync,color=Fog,fontSize=13.sp,maxLines=1,modifier=Modifier.widthIn(max=180.dp))
-                    Spacer(Modifier.width(14.dp))
-                }
-                listOf("Buscar","Favoritos","Tela cheia").forEachIndexed { i,label ->
-                    if(wide || i==0) {
-                        Box(Modifier.size(39.dp).clip(CircleShape).clickable(onClickLabel=label) {
-                            when(i){0->select(4);1->select(1);else->expand()}
-                        },contentAlignment=Alignment.Center) {
-                            Canvas(Modifier.size(32.dp)) {
-                                val d=size.width
-                                val stroke=1.7.dp.toPx()
-                                drawCircle(Color(0x1CFFFFFF))
-                                fun pos(x:Float,y:Float)=Offset(x*d,y*d)
-                                when(i) {
-                                    0 -> {
-                                        drawCircle(White,d*.2f,pos(.45f,.45f),style=Stroke(stroke))
-                                        drawLine(White,pos(.59f,.59f),pos(.76f,.76f),stroke,StrokeCap.Round)
-                                    }
-                                    1 -> drawPath(Path().apply{
-                                        moveTo(.5f*d,.76f*d)
-                                        cubicTo(-.09f*d,.34f*d,.39f*d,.13f*d,.5f*d,.38f*d)
-                                        cubicTo(.61f*d,.13f*d,1.09f*d,.34f*d,.5f*d,.76f*d)
-                                    },White,style=Stroke(stroke))
-                                    else -> for(x in listOf(.27f,.73f)) for(y in listOf(.29f,.71f)){
-                                        drawLine(White,pos(x,y),pos(x+(.5f-x)*.75f,y),stroke)
-                                        drawLine(White,pos(x,y),pos(x,y+(.5f-y)*.75f),stroke)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Clock()
-            }
-        }
-        Row(Modifier.fillMaxWidth().weight(1.12f).padding(horizontal=pad),verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.SpaceBetween) {
-            val labels=if(wide) tabs else listOf("TV","Favoritos","Região","Cultura","Busca","Ajustes","Início")
-            labels.forEachIndexed { i,title ->
-                val active=focus==i
-                val chosen=i==pane
-                val shape=RoundedCornerShape(22.dp)
-                Box(Modifier.weight(if(i==0) .78f else if(i==1||i==2) 1.23f else 1f)
-                    .padding(horizontal=if(wide) 4.dp else 0.dp).height(if(wide) 36.dp else 35.dp)
-                    .clip(shape).background(if(active) Paper else Color.Transparent)
-                    .border(if(chosen && !active) 1.6.dp else 0.dp,if(chosen && !active) White else Color.Transparent,shape)
-                    .clickable { select(i) },contentAlignment=Alignment.Center){
-                    Text(title,color=if(active) Night else White,fontWeight=if(active||chosen) FontWeight.Bold else FontWeight.Medium,
-                        fontSize=if(!wide) 12.sp else if(top<95.dp) 14.sp else 17.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-                }
-            }
+fun Filters(wide:Boolean, pane:Int, focus:Int, select:(Int)->Unit){
+    Row(Modifier.fillMaxWidth().padding(horizontal=if(wide)32.dp else 8.dp).height(54.dp),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(wide)10.dp else 2.dp)){
+        tabs.forEachIndexed { i,label ->
+            val active=focus==i
+            Text(label,color=if(active)Night else if(i==pane)White else Fog,
+                fontWeight=FontWeight.SemiBold,fontSize=if(wide)14.sp else 12.sp,
+                modifier=Modifier.clip(RoundedCornerShape(16.dp)).background(when{
+                    active->White
+                    i==pane->Color(0xff254b86)
+                    else->Color.Transparent
+                }).clickable{select(i)}.padding(if(wide)14.dp else 5.dp,6.dp), maxLines=1)
         }
     }
 }
@@ -184,11 +93,11 @@ private fun Badge(title:String) {
 @Composable
 fun ChannelLine(item:Service, number:Int, active:Boolean, selected:Boolean, saved:Boolean,
                 height:Dp, pick:()->Unit, star:()->Unit) {
-    val ink=if(active) Night else White
-    Row(Modifier.fillMaxWidth().height(height).background(when {
-        active->Paper
-        selected->Color(0xFFB62A31)
-        else->Color(0x8C690009)
+    val ink=White
+    Row(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(10.dp)).background(when {
+        active->Color(0xff2866ef)
+        selected->Color(0xFF1E3356)
+        else->Color(0xFF141924)
     }).clickable(onClick=pick).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
         Badge(item.title)
         Text(number.toString(),color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,
@@ -197,14 +106,14 @@ fun ChannelLine(item:Service, number:Int, active:Boolean, selected:Boolean, save
             maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
         Box(Modifier.width(40.dp).fillMaxHeight().clickable(onClickLabel=if(saved) "Remover dos favoritos" else "Favoritar",onClick=star),
             contentAlignment=Alignment.Center){
-            Text(if(saved) "★" else "☆",color=if(active) Night else if(saved) Sea else White.copy(alpha=.64f),fontSize=19.sp)
+            Text(if(saved) "★" else "☆",color=if(saved) Sea else White.copy(alpha=.64f),fontSize=19.sp)
         }
     }
 }
 
 @Composable
 fun Waiting(status:String) {
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF38050A),Color(0xFF17060B)))),
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF12213A),Color(0xFF090D16)))),
         contentAlignment=Alignment.Center) {
         Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
             androidx.compose.material3.CircularProgressIndicator(color=Sea,modifier=Modifier.size(30.dp),strokeWidth=3.dp)
@@ -215,7 +124,7 @@ fun Waiting(status:String) {
 
 @Composable
 fun Caption(item:Service?, status:String, wide:Boolean, expand:()->Unit) {
-    Row(Modifier.fillMaxSize().background(Color(0xD4770006)).clickable(onClick=expand).padding(horizontal=12.dp),
+    Row(Modifier.fillMaxSize().background(Color(0xFF161C28)).clickable(onClick=expand).padding(horizontal=12.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
         Text(item?.title ?: "TV Aberta",color=White,fontSize=if(wide) 19.sp else 16.sp,fontWeight=FontWeight.Bold,
             maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))

@@ -21,7 +21,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
 
-private val sections=listOf("Início","Ao vivo","Jogos","Filmes","Séries","Animes","Doramas","Novelas","ShortDrama","Explorar","Ajustes")
+internal val sections=listOf("Início","Ao vivo","Jogos","Filmes","Séries","Animes","Doramas","Novelas","ShortDrama","Explorar","Ajustes")
 private val blue=Color(0xff2866ef)
 private val ink=Color(0xff080a10)
 private val pale=Color(0xffc0c9dc)
@@ -73,8 +73,8 @@ private fun Station.note(now:Long):String {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,ink.copy(alpha=.97f)))))
     }
 }
-@Composable fun Cinema(lib:Library,interact:()->Unit,live:()->Unit,settings:()->Unit){
-    var page by rememberSaveable { mutableStateOf("Início") }
+@Composable fun Cinema(lib:Library,interact:()->Unit,live:()->Unit,settings:()->Unit,
+    page:String, navigate:(String)->Unit, full:Boolean, menuFocus:Int, guideContent:@Composable ()->Unit){
     var q by rememberSaveable { mutableStateOf("") }
     var play by remember { mutableStateOf<Station?>(null) }
     var details by remember { mutableStateOf<Station?>(null) }
@@ -91,12 +91,18 @@ private fun Station.note(now:Long):String {
         }
     }
     val hero=groups.values.firstOrNull()?.firstOrNull()
-    val request=remember {FocusRequester()}
+    val requests=remember { sections.map { FocusRequester() } }
     val scroll=rememberLazyListState()
     if(play!=null){Video(requireNotNull(play)){play=null};return}
-    LaunchedEffect(Unit){withFrameNanos { };request.requestFocus()}
+    val focusManager=androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(page,menuFocus,full){
+        if(full)return@LaunchedEffect
+        withFrameNanos { }
+        if(page=="Ao vivo" && menuFocus<0) focusManager.clearFocus(force=true)
+        else requests[if(menuFocus>=0)menuFocus else if(page=="Início")1 else sections.indexOf(page)].requestFocus()
+    }
     LaunchedEffect(page,q){scroll.scrollToItem(0)}
-    BackHandler(page!="Início"){page="Início";q=""}
+    BackHandler(page!="Início" && page!="Ao vivo"){navigate("Início");q=""}
     details?.let { s->
         AlertDialog(onDismissRequest={details=null},title={Text(s.title)},text={Text(listOf(s.note(now),s.synopsis).filter{it.isNotBlank()}.joinToString("\n\n"))},
             confirmButton={Button(onClick={details=null;play=s}){Text("Assistir")}},
@@ -106,6 +112,7 @@ private fun Station.note(now:Long):String {
         val wide=maxWidth>maxHeight
         val pad=if(wide)32.dp else 16.dp
         Column{
+            if(!full){
             Row(Modifier.fillMaxWidth().padding(horizontal=pad,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
                 Text("TV",color=Color.White,fontWeight=FontWeight.Black,fontSize=24.sp)
                 Text("Aberta",color=Color(0xff539aff),fontWeight=FontWeight.Black,fontSize=24.sp)
@@ -113,14 +120,15 @@ private fun Station.note(now:Long):String {
                 Text(page,color=pale,fontSize=15.sp)
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=pad),horizontalArrangement=Arrangement.spacedBy(7.dp)){
-                sections.forEach { name ->
-                    ChipTV(name,page==name,if(name=="Ao vivo")Modifier.focusRequester(request) else Modifier){
+                sections.forEachIndexed { idx,name ->
+                    ChipTV(name,page==name,Modifier.focusRequester(requests[idx])){
                         interact()
-                        when(name){"Ao vivo"->live();"Ajustes"->settings();else->{page=name;q=""}}
+                        when(name){"Ao vivo"->live();"Ajustes"->settings();else->{navigate(name);q=""}}
                     }
                 }
             }
-            LazyColumn(Modifier.fillMaxSize(),state=scroll,contentPadding=PaddingValues(top=14.dp,bottom=36.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
+            }
+            if(page=="Ao vivo") guideContent() else LazyColumn(Modifier.fillMaxSize(),state=scroll,contentPadding=PaddingValues(top=14.dp,bottom=36.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
                 if(page=="Explorar")item{OutlinedTextField(q,{q=it},Modifier.fillMaxWidth().padding(horizontal=pad),singleLine=true,label={Text("Buscar por título, time ou grupo")})}
                 else item{
                     Box(Modifier.fillMaxWidth().height(if(wide)224.dp else 298.dp)){
@@ -152,7 +160,7 @@ private fun Station.note(now:Long):String {
                     LazyRow(contentPadding=PaddingValues(horizontal=pad,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                         items(sections.subList(2,9)){name->
                             var f by remember{mutableStateOf(false)}
-                            Box(Modifier.size(150.dp,86.dp).clip(RoundedCornerShape(14.dp)).onFocusChanged{f=it.isFocused}.clickable{interact();page=name}
+                            Box(Modifier.size(150.dp,86.dp).clip(RoundedCornerShape(14.dp)).onFocusChanged{f=it.isFocused}.clickable{interact();navigate(name)}
                                 .border(if(f)3.dp else 0.dp,if(f)Color.White else Color.Transparent,RoundedCornerShape(14.dp))){
                                 Art(Station(name,""),Modifier.fillMaxSize())
                                 Text(name,Modifier.align(Alignment.CenterStart).padding(14.dp),fontWeight=FontWeight.Bold,color=Color.White,fontSize=18.sp)

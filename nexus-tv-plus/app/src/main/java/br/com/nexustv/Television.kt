@@ -42,7 +42,9 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     var focused by remember { mutableStateOf<String?>(null) }
     var previewKey by remember { mutableStateOf<String?>(null) }
     var interacted by remember { mutableStateOf(false) }
-    var catalog by rememberSaveable { mutableStateOf(true) }
+    var page by rememberSaveable { mutableStateOf("Início") }
+    val catalog=page!="Ao vivo"
+    var menuFocus by remember { mutableIntStateOf(-1) }
     var settings by remember { mutableStateOf(false) }
     var demoMode by remember { mutableStateOf(false) }
     var pointer by remember { mutableStateOf(false) }
@@ -107,9 +109,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         previewKey=null
         topFocus=i
         when(i){
-            6->{catalog=true;inTabs=false}
             4->{draft=query;find=true}
-            5->settings=true
             else->{pane=i;query="";inTabs=true;focused=selected}
         }
     }
@@ -117,10 +117,23 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         if(pos<0) tab(topFocus)
         else visible.getOrNull(pos)?.let{tune(it)}
     }
+    fun navigate(name:String){
+        menuFocus=-1;inTabs=false;query="";pane=0;previewKey=null;digits=""
+        if(name=="Ajustes")settings=true else page=name
+    }
     fun remote(e:K):Boolean{
         val down=e.action==K.ACTION_DOWN
         val activate=e.action==K.ACTION_UP && !e.isCanceled
         val code=e.keyCode
+        if(menuFocus>=0){
+            when(code){
+                K.KEYCODE_DPAD_LEFT,K.KEYCODE_DPAD_RIGHT -> if(down)menuFocus=nextIndex(menuFocus,if(code==K.KEYCODE_DPAD_LEFT)-1 else 1,sections.size)
+                K.KEYCODE_DPAD_DOWN -> if(down){menuFocus=-1;inTabs=true;topFocus=pane}
+                K.KEYCODE_DPAD_CENTER,K.KEYCODE_ENTER -> if(activate)navigate(sections[menuFocus])
+                K.KEYCODE_BACK -> return false
+            }
+            return true
+        }
         if (code == K.KEYCODE_CHANNEL_UP || code == K.KEYCODE_CHANNEL_DOWN) {
             if (down) step(if (code == K.KEYCODE_CHANNEL_UP) 1 else -1)
             return true
@@ -137,6 +150,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         if(guide) {
             when(code){
                 K.KEYCODE_DPAD_UP, K.KEYCODE_DPAD_DOWN -> if(down) {
+                    if(inTabs && code==K.KEYCODE_DPAD_UP){menuFocus=1;return true}
                     val next=if(inTabs) { if(code==K.KEYCODE_DPAD_UP) -1 else index }
                         else cursor+if(code==K.KEYCODE_DPAD_UP) -1 else 1
                     if(next<0 || visible.isEmpty()){
@@ -185,10 +199,10 @@ fun Television(model: LibraryModel, activity: MainActivity) {
     var initialKey by remember(catalog,settings){ mutableStateOf(true) }
     SideEffect {
         activity.routeKey=when {
-            catalog && !settings && initialKey -> { e ->
+            page=="Início" && !settings && initialKey -> { e ->
                 when(e.keyCode){
                     K.KEYCODE_DPAD_CENTER,K.KEYCODE_ENTER -> {
-                        if(e.action==K.ACTION_UP && !e.isCanceled){catalog=false;inTabs=false;pane=0;query=""}
+                        if(e.action==K.ACTION_UP && !e.isCanceled){navigate("Ao vivo")}
                         true
                     }
                     else -> { initialKey=false;false }
@@ -272,11 +286,8 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             delay(REFRESH_MS)
         } while(true)
     }
-    if(catalog){
-        Cinema(lib, {initialKey=false}, {catalog=false;inTabs=false;pane=0;query=""}, {settings=true})
-        return
-    }
-    BackHandler(guide && pane==0 && !inTabs && query.isBlank()){catalog=true}
+    Cinema(lib, {initialKey=false}, {navigate("Ao vivo")}, {settings=true},page,::navigate,!guide,menuFocus){
+    BackHandler(guide && pane==0 && !inTabs && query.isBlank()){navigate("Início")}
     if(find)AlertDialog(onDismissRequest={find=false},
         title={Text("Buscar canal")},
         text={OutlinedTextField(draft,{draft=it},singleLine=true,label={Text("Nome do canal")})},
@@ -284,15 +295,16 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         dismissButton={TextButton(onClick={query="";find=false;pane=0;inTabs=false}){Text("Limpar")}})
     BackHandler(!guide||pane!=0||inTabs||query.isNotBlank()){
         when{
+            menuFocus>=0->{menuFocus=-1;inTabs=false}
             pointer->{pointer=false;reveal()}
             !guide->showGuide()
             else->{pane=0;inTabs=false;query="";focused=selected;previewKey=null}
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night).safeDrawingPadding()){
-        val wide=maxWidth>maxHeight && maxWidth>=565.dp
+        val wide=maxWidth>=565.dp && maxWidth>maxHeight
         val pad=if(wide)(maxWidth*.036f).coerceAtMost(55.dp) else 12.dp
-        val top=if(wide)(maxHeight*.212f).coerceIn(82.dp,145.dp) else 96.dp
+        val top=54.dp
         val gap=if(wide)(maxWidth*.02f).coerceAtMost(30.dp) else 9.dp
         val side=if(wide)(maxWidth*.302f).coerceIn(220.dp,533.dp) else maxWidth-pad*2
         val left=if(wide)pad+side+gap else pad
@@ -305,17 +317,16 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         val expand={ channel?.let { tune(it) }; Unit }
         val stage=if(guide)Modifier.offset(left,top).size(videoW,videoH) else Modifier.fillMaxSize()
         if(guide){
-            Atmosphere()
-            Header(wide,top,sync,pane,if(inTabs)topFocus else -1,{tab(it)},expand)
+            Filters(wide,pane,if(inTabs && menuFocus<0)topFocus else -1){tab(it)}
             val hint=wide && listHeight>305.dp
             val rowHeight=if(wide)((listHeight-38.dp-(if(hint)36.dp else 0.dp))/7).coerceIn(42.dp,68.dp) else 55.dp
             Column(Modifier.offset(pad,listTop).width(side).height(listHeight)) {
-                Box(Modifier.fillMaxWidth().height(36.dp).background(Color(0x55910006)),contentAlignment=Alignment.Center){
+                Box(Modifier.fillMaxWidth().height(36.dp).background(Night),contentAlignment=Alignment.Center){
                     Text(when{query.isNotBlank()->"Busca • "+query;pane==1->"Favoritos";pane==2->"Regionais";pane==3->"Cultura"
                         else->"Lista de canais"},fontSize=17.sp,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1)
                 }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Color(0x35730008)),state=listState,
-                    verticalArrangement=Arrangement.spacedBy(0.6.dp)){
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Night),state=listState,
+                    verticalArrangement=Arrangement.spacedBy(4.dp)){
                     itemsIndexed(visible,key={_,row->row.key}){i,row->
                         ChannelLine(row,channels.indexOf(row)+1,cursor==i,row.key==selected,row.key in starred,rowHeight,
                             {inTabs=false;if(channel==row)tune(row) else watch(row,false)},{star(row)})
@@ -328,11 +339,11 @@ fun Television(model: LibraryModel, activity: MainActivity) {
                     }
                 }
                 if(hint)Box(Modifier.fillMaxWidth().height(36.dp).clickable{tab(4)},contentAlignment=Alignment.CenterStart){
-                    Text("Pressione MENU para buscar",color=Color.White,fontSize=14.sp,maxLines=1)
+                    Text("MENU  Buscar    ·    ↑  Categorias",color=Color.White,fontSize=14.sp,maxLines=1)
                 }
             }
         }
-        Box(stage.background(Color.Black)){
+        Box(stage.then(if(guide) Modifier.clip(RoundedCornerShape(topStart=14.dp,topEnd=14.dp)) else Modifier).background(Color.Black)){
             if(channel==null) Waiting(sync)
             else if(channel.web!=null){
                 key(channel.key,retry){ OfficialPlayer(channel.web,!guide){guide=true;pointer=false} }
@@ -342,7 +353,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
             if(channel!=null && guide)Box(Modifier.fillMaxSize().clickable(onClickLabel="Tela cheia",onClick=expand))
         }
         if(guide){
-            Box(Modifier.offset(left,top+videoH).size(videoW,cap)){
+            Box(Modifier.offset(left,top+videoH).size(videoW,cap).clip(RoundedCornerShape(bottomStart=14.dp,bottomEnd=14.dp))){
                 Caption(channel,if(playing)status else "Pausado",wide,expand)
             }
         }
@@ -371,4 +382,6 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         if (digits.isNotEmpty()) Text(digits, fontSize = 32.sp, color = Sea, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.TopEnd).background(Night).padding(16.dp))
     }
+}
+
 }
