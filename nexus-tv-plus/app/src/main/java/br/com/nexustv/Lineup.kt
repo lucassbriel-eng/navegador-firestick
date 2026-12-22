@@ -42,11 +42,11 @@ fun zapPool(channels: List<Service>, current: Service?): List<Service> {
 }
 
 val cultural = setOf("TV Cultura", "TV Brasil", "TVE Bahia", "TVE RS", "TV UFG", "TV UFOP", "Unisul TV", "TV Encontro das Águas")
-val national = setOf("TV Globo", "SBT", "Record", "Band", "RedeTV!", "TV Gazeta")
+val national = setOf("TV Globo", "SBT", "Record", "Band", "RedeTV!", "TV Gazeta", "CNN Brasil", "Canal do Boi")
 
 fun inSection(service: Service, section: Int, stars: Set<String>) = when (section) {
     1 -> service.key in stars
-    2 -> service.station?.tuned == true && service.title !in national && service.title !in cultural
+    2 -> service.title=="Globo Minas" || service.station?.tuned == true && service.title !in national && service.title !in cultural
     3 -> service.title in cultural
     else -> true
 }

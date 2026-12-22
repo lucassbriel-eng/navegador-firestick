@@ -8,11 +8,11 @@ android {
     namespace = "br.com.nexustv"
     compileSdk = 35
     defaultConfig {
-        applicationId = "br.com.tvaberta.familia9"
+        applicationId = "br.com.tvaberta.familia10"
         minSdk = 23
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.9.0-dev"
+        versionCode = 10
+        versionName = "0.10.0-dev"
     }
     buildFeatures { compose = true }
     compileOptions {

@@ -133,13 +133,14 @@ fun Caption(item:Service?, status:String, wide:Boolean, expand:()->Unit) {
                 val live=status=="Reproduzindo" && item.station?.tuned==true
                 if(live) Box(Modifier.size(7.dp).background(White,CircleShape))
                 Text(when {
+                    item.web?.embedded==false -> "Página oficial"
                     item.web!=null -> "Player oficial"
                     live -> "AO VIVO"
                     else -> status
                 },color=Fog,fontSize=14.sp,maxLines=1)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(if(wide) "OK  Tela cheia" else "Tela cheia",color=White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+            Text(if(item.web?.embedded==false)"Abrir" else if(wide) "OK  Tela cheia" else "Tela cheia",color=White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
             Canvas(Modifier.size(17.dp)) {
                 val w=size.width
                 for(x in listOf(0f,w)) for(y in listOf(0f,w)) {

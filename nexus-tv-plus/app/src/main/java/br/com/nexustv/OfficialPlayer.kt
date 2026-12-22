@@ -210,3 +210,23 @@ fun OfficialPlayer(channel: Channel, interactive: Boolean, close: () -> Unit) {
         }
     }
 }
+
+internal fun openProvider(context:Context,channel:Channel){
+    val intent=android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(channel.url))
+    try {context.startActivity(intent)}
+    catch(e:android.content.ActivityNotFoundException){
+        android.widget.Toast.makeText(context,"Nenhum aplicativo disponível para este link.",android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+@Composable
+fun ProviderCard(channel:Channel){
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(
+        Color(0xff122d57),Color(0xff090e19)))),contentAlignment=Alignment.Center){
+        Column(Modifier.padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,
+            verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text(channel.name,color=Color.White,style=MaterialTheme.typography.titleLarge)
+            Text(channel.info,color=Fog,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            Text("OK  •  Abrir no provedor",color=Sea)
+        }
+    }
+}

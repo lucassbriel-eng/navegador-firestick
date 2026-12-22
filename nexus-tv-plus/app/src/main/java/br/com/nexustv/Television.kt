@@ -111,6 +111,11 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         pointer=false
         playing=true
         digits=""
+        if(item.web?.embedded==false && full){
+            guide=true;info=false
+            if(user)openProvider(activity,item.web)
+            return
+        }
         guide=!full
         if(full) reveal() else info=false
     }
@@ -377,6 +382,7 @@ fun Television(model: LibraryModel, activity: MainActivity) {
         }
         Box(stage.then(if(guide) Modifier.clip(RoundedCornerShape(topStart=14.dp,topEnd=14.dp)) else Modifier).background(Color.Black)){
             if(channel==null) Waiting(sync)
+            else if(channel.web?.embedded==false) ProviderCard(channel.web)
             else if(channel.web!=null){
                 key(channel.key,retry){ OfficialPlayer(channel.web,!guide){guide=true;pointer=false} }
             }else{

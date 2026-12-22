@@ -80,16 +80,17 @@ private fun Station.note(now:Long):String {
     var details by remember { mutableStateOf<Station?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit){while(true){delay(30000);now=System.currentTimeMillis()}}
-    val all=remember(lib.stations){lib.stations.filterNot{TuningCatalog.excluded(it.title)||TuningCatalog.excluded(it.url)}}
+    val all=remember(lib.stations){(lib.stations+shorts).distinctBy{it.url}.filterNot{TuningCatalog.excluded(it.title)||TuningCatalog.excluded(it.url)}}
     val groups=remember(all,page,q,now){
         when(page){
-            "Início" -> all.filter{it.kind()!="Ao vivo"}.groupBy{it.kind()}
+            "Início" -> all.filter{it !in shorts}.filter{it.kind()!="Ao vivo"}.groupBy{it.kind()}
             "Explorar" -> all.filter{it.title.contains(q,true)||it.group.contains(q,true)}.groupBy{it.kind()}
             "Jogos" -> all.filter{it.kind()==page}.sortedBy{it.start}.groupBy{it.period(now)}.toList()
                 .sortedBy{listOf("Em andamento","Próximos jogos","Início informado","Sem horário","Encerrados").indexOf(it.first)}.toMap()
             else -> all.filter{it.kind()==page}.groupBy{it.group.ifBlank{page}}
         }
     }
+    val context=androidx.compose.ui.platform.LocalContext.current
     val hero=groups.values.firstOrNull()?.firstOrNull()
     val requests=remember { sections.map { FocusRequester() } }
     val scroll=rememberLazyListState()
@@ -129,8 +130,18 @@ private fun Station.note(now:Long):String {
             }
             }
             if(page=="Ao vivo") guideContent() else LazyColumn(Modifier.fillMaxSize(),state=scroll,contentPadding=PaddingValues(top=14.dp,bottom=36.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
+                if(page=="Animes")item{
+                    Column(Modifier.fillMaxWidth().padding(horizontal=pad).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xff182f65),Color(0xff251736)))).padding(20.dp),
+                        verticalArrangement=Arrangement.spacedBy(12.dp)){
+                        Text("YOUTUBE   /   ANIMES",color=Sea,fontWeight=FontWeight.Bold,fontSize=13.sp)
+                        Text("Escolha uma playlist",color=Color.White,fontWeight=FontWeight.Black,fontSize=24.sp)
+                        Text("Os episódios abrem no YouTube. Voltar retorna ao catálogo.",color=pale)
+                        animeLists.forEach { ch->ChipTV(ch.name,true){interact();openProvider(context,ch)} }
+                    }
+                }
                 if(page=="Explorar")item{OutlinedTextField(q,{q=it},Modifier.fillMaxWidth().padding(horizontal=pad),singleLine=true,label={Text("Buscar por título, time ou grupo")})}
-                else item{
+                else if(page!="Animes" || hero!=null)item{
                     Box(Modifier.fillMaxWidth().height(if(wide)224.dp else 298.dp)){
                         Art(hero,Modifier.fillMaxSize())
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(ink.copy(alpha=.86f),Color.Transparent))))

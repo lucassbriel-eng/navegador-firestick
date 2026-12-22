@@ -14,6 +14,7 @@ object TuningCatalog {
     }
 
     private val broadcast = linkedMapOf(
+        "CNNBrasil" to "CNN Brasil", "CanaldoBoi" to "Canal do Boi", "TVGloboMinas" to "Globo Minas", "TVGloboBeloHorizonte" to "Globo Minas",
         "RedeGlobo" to "TV Globo", "SBTNacional" to "SBT", "Record" to "Record",
         "TVGloboSaoPaulo" to "Globo SP", "SBTInterior" to "SBT Interior",
         "RecordTVSaoPaulo" to "Record SP", "SBTCuiaba" to "SBT Cuiabá",

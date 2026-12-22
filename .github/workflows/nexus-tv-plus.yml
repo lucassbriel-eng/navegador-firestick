@@ -38,8 +38,8 @@ jobs:
           sha256sum app-debug.apk
           grep -h '<testsuite ' ../../../test-results/testDebugUnitTest/*.xml
   preview:
-    needs: [android, navigation]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.9.0]')
+    needs: [android, navigation, samples]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-tv-0.10.0]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,14 +52,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mv app-debug.apk TV-Aberta-0.9.0.apk
-          sha256sum TV-Aberta-0.9.0.apk > SHA256SUMS.txt
-          gh release create tv-aberta-v0.9.0 TV-Aberta-0.9.0.apk SHA256SUMS.txt \
+          mv app-debug.apk TV-Aberta-0.10.0.apk
+          sha256sum TV-Aberta-0.10.0.apk > SHA256SUMS.txt
+          gh release create tv-aberta-v0.10.0 TV-Aberta-0.10.0.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "TV Aberta 0.9.0 • Leitura do índice Vikings (teste)" \
-            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Confere o pacote do Vikings sem executar scripts. Sem lista compatível, exibe apenas emissoras da sintonia existente. Não inclui filmes ou partidas. Disponibilidade sujeita à fonte, ao aparelho e à região."
+            --title "TV Aberta 0.10.0 • Guia, curtas e animes (teste)" \
+            --notes "APK Android de depuração. Instala separadamente das edições anteriores. Acesso a páginas oficiais de provedores, com assinatura e disponibilidade regional quando exigidas. Instala separadamente."
   navigation:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.9.0]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[teste-tv]') || contains(github.event.head_commit.message, '[apk-tv-0.10.0]')
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -104,3 +104,13 @@ jobs:
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
           bash scripts/test-navigation.sh || { adb logcat -d -s AndroidRuntime:E | tail -40; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }
+  samples:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verificar disponibilidade dos curtas públicos
+        run: |
+          for film in BigBuckBunny Sintel TearsOfSteel; do
+            curl --max-time 10 --range 0-63 --max-filesize 1024 -sS -o "/tmp/$film" -w "$film %{http_code}\n" "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/$film.mp4" || true
+            grep -aq ftyp "/tmp/$film" && echo "MP4 $film" || exit 1
+          done

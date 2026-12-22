@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
-app=br.com.tvaberta.familia9
+app=br.com.tvaberta.familia10
 function launchGuide(){
     adb shell am start -W -n "$app/br.com.nexustv.MainActivity"
 }
@@ -74,8 +74,14 @@ for key in LEFT UP RIGHT RIGHT CENTER; do
     adb shell input keyevent KEYCODE_DPAD_$key
     sleep 0.45
 done
-waitForLabel 'MINHA LISTA'
+waitForLabel 'Big Buck Bunny'
 grep -q 'Filmes' /tmp/tv.xml
+for key in RIGHT CENTER RIGHT CENTER; do
+    adb shell input keyevent KEYCODE_DPAD_$key
+    sleep 0.6
+done
+waitForLabel "Episódios dublados"
+grep -q "Episódios completos" /tmp/tv.xml
 if grep -q 'Lista de canais' /tmp/tv.xml; then exit 1; fi
 adb shell am force-stop "$app"
 adb shell wm size 720x1280
