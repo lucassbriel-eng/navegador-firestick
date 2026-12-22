@@ -104,3 +104,26 @@ jobs:
           adb shell input keyevent 82
           adb install app/build/outputs/apk/debug/app-debug.apk
           bash scripts/test-navigation.sh || { adb logcat -d -s AndroidRuntime:E | tail -40; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"; exit 1; }
+  compatibility:
+    if: contains(github.event.head_commit.message, '[compatibilidade]')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Conferir interfaces Python sem executar o complemento
+        run: |
+          curl -fsSL --max-filesize 3000000 'https://raw.githubusercontent.com/vikingskoditeam/vikingskoditeam.github.io/master/matrix/plugin.video.BrazucaPlay.Matrix/plugin.video.BrazucaPlay.Matrix-2.1.4.zip' -o /tmp/pkg.zip
+          python3 - <<'PY'
+          import ast,zipfile,re
+          z=zipfile.ZipFile('/tmp/pkg.zip')
+          for name in ['default','database','codec']:
+              f=z.getinfo('plugin.video.BrazucaPlay.Matrix/'+name+'.py')
+              assert f.file_size<500000
+              src=z.read(f)
+              try: tree=ast.parse(src)
+              except SyntaxError:
+                  print('CHECK',name,'not parseable')
+                  continue
+              imports=[n.names[0].name if isinstance(n,ast.Import) else n.module for n in ast.walk(tree) if isinstance(n,(ast.Import,ast.ImportFrom))]
+              funcs=[n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
+              print('CHECK',name,'imports',str(imports)[:450],'functions',str(funcs)[:500], 'code loaders',sum(isinstance(n,ast.Name) and n.id in ['exec','eval','compile'] for n in ast.walk(tree)),'largest literal',max([len(n.value) for n in ast.walk(tree) if isinstance(n,ast.Constant) and isinstance(n.value,(str,bytes))]+[0]))
+          PY
