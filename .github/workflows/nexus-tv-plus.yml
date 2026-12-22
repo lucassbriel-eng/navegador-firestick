@@ -127,3 +127,15 @@ jobs:
               funcs=[n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
               print('CHECK',name,'imports',str(imports)[:450],'functions',str(funcs)[:500], 'code loaders',sum(isinstance(n,ast.Name) and n.id in ['exec','eval','compile'] for n in ast.walk(tree)),'largest literal',max([len(n.value) for n in ast.walk(tree) if isinstance(n,ast.Constant) and isinstance(n.value,(str,bytes))]+[0]))
           PY
+          curl -fsSL --max-filesize 20000000 https://raw.githubusercontent.com/skyrisk/brazucaplay/master/logos/epg/epgbr.xml -o /tmp/guide.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E,collections
+          root=E.parse('/tmp/guide.xml').getroot()
+          print('GUIDE',root.tag,collections.Counter(e.tag for e in root.iter()).most_common(20))
+          for e in list(root)[:2]:print('GUIDE',E.tostring(e,encoding='unicode')[:200])
+          p=root.findall('programme')
+          if p:
+              print('GUIDE',min(i.get('start') for i in p),max(i.get('start') for i in p),collections.Counter(i.findtext('category') for i in p).most_common(10))
+              print('GUIDE',E.tostring(p[0],encoding='unicode')[:350])
+              print('GUIDE',[i.get('id') for i in root.findall('channel') if any(x in str(i.get('id')).lower() for x in ['globo','sbt','band','record','cultura'])][:24])
+          PY
