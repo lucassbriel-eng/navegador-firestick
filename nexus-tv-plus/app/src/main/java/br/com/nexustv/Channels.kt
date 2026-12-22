@@ -24,7 +24,10 @@ val animeLists=listOf(
     Channel("Episódios dublados","YouTube","https://www.youtube.com/playlist?list=PLvdPoYtCK3rOY0PZs68GMsc0jFHNn0IXT"),
     Channel("Episódios completos","YouTube","https://www.youtube.com/playlist?list=PLvdPoYtCK3rNsMQ4zL-OpuWd0cwKZqbSN")
 )
-val shorts=listOf("Big Buck Bunny","Sintel","Tears of Steel").map { title ->
-    Station(title,"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/"+title.replace(" ","")+".mp4",
-        "Curtas • Blender Studio",synopsis="Curta independente do Blender Studio • áudio original")
+val shorts=listOf(
+    "Big Buck Bunny" to "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    "Sintel" to "https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd",
+    "Tears of Steel" to "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov"
+).map { (title,url) ->
+    Station(title,url,"Filmes • Blender Studio",synopsis="Curta independente do Blender Studio • áudio original")
 }

@@ -108,10 +108,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Conferir arquivos públicos da Blender Foundation
+      - name: Verificar manifestos e arquivo dos curtas
         run: |
-          for dir in peach/bigbuckbunny_movies durian/movies demo/movies/ToS mango demo/movies; do
-            echo "DIR $dir"
-            curl -fsSL --max-time 12 "https://download.blender.org/$dir/" | grep -Eio 'href="[^"]+(mp4|mkv|mov|/)"' | head -24 || true
-          done
-          echo "Consulta concluída"
+          check_video(){
+            curl --max-time 25 --range 0-4095 -fsSL "$1" | head -c 4096 > /tmp/header || true
+            if grep -aq "$2" /tmp/header; then echo "Confirmado $1"; else echo "Falha $1"; missing=1; fi
+          }
+          missing=0
+          check_video https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8 EXT-X-STREAM-INF
+          check_video https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd MPD
+          check_video https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov ftyp
+          exit "$missing"
