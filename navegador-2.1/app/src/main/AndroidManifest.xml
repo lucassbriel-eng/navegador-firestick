@@ -2,15 +2,16 @@
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-  <application android:label="Navegador 2.1.2" android:icon="@drawable/icone" android:banner="@drawable/icone"
+  <uses-permission android:name="com.amazon.permission.media.session.voicecommandcontrol"/>
+  <application android:label="Navegador Voz" android:icon="@drawable/icone" android:banner="@drawable/icone"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
-    <activity android:name=".MainActivity" android:exported="true"
+    <activity android:launchMode="singleTop" android:name=".MainActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
       </intent-filter>
-    </activity>
+    <intent-filter><action android:name="android.intent.action.SEARCH"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
   </application>
 </manifest>

@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onHideCustomView() { root.removeView(full); full = null; }
         });
-        web.loadUrl(HOME);
+        if(!voiceSearch(getIntent()))web.loadUrl(HOME);
     }
 
     static boolean isWeb(Uri u) {
@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (downloads != null) downloads.close();
         if (popup != null) { popup.destroy(); popup = null; }
-        super.onDestroy();
+        releaseVoice();super.onDestroy();
     }
 
     boolean isAd(Uri u) {
@@ -269,6 +269,54 @@ public class MainActivity extends Activity {
 
     boolean home() { return HOME.equals(web.getUrl()); }
     void go(String url) { trusted = true; web.loadUrl(url); }
+    private android.media.session.MediaSession voz;
+    private final Handler voiceHandler=new Handler(Looper.getMainLooper());
+    private final String media="(()=>{const m=Array.from(document.querySelectorAll('video,audio'));return m.find(x=>!x.paused&&!x.ended)||m.find(x=>x.currentTime>0)||m[0]})()";
+    private void command(String op){
+        if(web!=null)js("(()=>{const v="+media+";if(v){"+op+"}})()");
+    }
+    private void enableVoice(){
+        if(voz!=null)return;
+        voz=new android.media.session.MediaSession(this,"NavegadorVoz");
+        voz.setCallback(new android.media.session.MediaSession.Callback(){
+            public void onPlay(){command("v.play()");}
+            public void onPause(){command("v.pause()");}
+            public void onStop(){command("v.pause();if(Number.isFinite(v.duration))v.currentTime=0");}
+            public void onSeekTo(long pos){command("if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,"+Math.max(0,pos)+"/1000)");}
+            public void onRewind(){command("if(Number.isFinite(v.duration))v.currentTime=Math.max(0,v.currentTime-10)");}
+            public void onFastForward(){command("if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,v.currentTime+10)");}
+        },voiceHandler);
+        probe.run();
+    }
+    private void releaseVoice(){
+        voiceHandler.removeCallbacks(probe);
+        if(voz!=null){voz.release();voz=null;}
+    }
+    private final Runnable probe=new Runnable(){
+        public void run(){
+            final android.media.session.MediaSession owner=voz;
+            if(owner==null||web==null)return;
+            web.evaluateJavascript("(()=>{const v="+media+";return v&&!v.ended?[(v.paused?2:3),Math.round((v.currentTime||0)*1000),Number.isFinite(v.duration)?Math.round(v.duration*1000):-1,v.playbackRate]:null})()",raw->{
+                if(voz!=owner)return;
+                try{
+                    if(raw==null||raw.equals("null")){owner.setActive(false);return;}
+                    org.json.JSONArray a=new org.json.JSONArray(raw);
+                    int st=a.getInt(0);long duration=a.getLong(2);
+                    if(st==2&&!owner.isActive())return;
+                    owner.setPlaybackState(new android.media.session.PlaybackState.Builder().setActions(519L|(duration>0?328L:0L)).setState(st,a.getLong(1),st==3?(float)a.getDouble(3):0f).build());
+                    if(!owner.isActive())owner.setActive(true);
+                }catch(Exception e){owner.setActive(false);}
+            });
+            voiceHandler.postDelayed(this,900);
+        }
+    };
+    private boolean voiceSearch(android.content.Intent i){
+        if(i==null||!android.content.Intent.ACTION_SEARCH.equals(i.getAction()))return false;
+        String q=i.getStringExtra("query");
+        if(q==null||q.trim().isEmpty()||q.length()>400)return false;
+        go("https://www.google.com/search?q="+Uri.encode(q.trim()));return true;
+    }
+    @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);voiceSearch(i);}
     void js(String code) { web.evaluateJavascript(code, null); }
     void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_SHORT).show(); }
 
@@ -336,7 +384,7 @@ public class MainActivity extends Activity {
         if (dx == 0 && dy == 0 && !ok && !menu && !play) return super.dispatchKeyEvent(e);
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         if (menu) { if (blocked != null) abrir(blocked); else go(HOME); }
-        else if (play) js("var v=document.querySelector('video');v&&(v.paused?v.play():v.pause())");
+        else if (play) command("v.paused?v.play():v.pause()");
         else if (home()) js(ok ? "ok()" : "mv(" + (dx + dy * 4) + ")");
         else if (ok) { if (e.getRepeatCount() == 0) click(); }
         else move(dx, dy, e.getRepeatCount());
@@ -344,13 +392,13 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        super.onPause();
+        releaseVoice();super.onPause();
         if (web != null) { web.onPause(); CookieManager.getInstance().flush(); }
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        if (web != null){web.onResume();enableVoice();}
     }
 
     @Override public void onBackPressed() {

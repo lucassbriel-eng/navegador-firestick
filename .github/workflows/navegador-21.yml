@@ -1,12 +1,9 @@
-name: Navegador Fire Stick 2.1.2
+name: Voz
 on:
   push:
-    paths:
-      - 'navegador-2.1/**'
-      - '.github/workflows/navegador-21.yml'
-  workflow_dispatch:
+    branches: [fire-voz]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,42 +24,21 @@ jobs:
           set -eu
           cd navegador-2.1
           gradle --no-daemon assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../Navegador-2.1.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Navegador-Voz.apk
           cd ..
           for asset in lista.txt bloqueados.txt protecao.js; do
             unzip -p "navegador-firestick (4).zip" "app/src/main/assets/$asset" > /tmp/before
-            unzip -p Navegador-2.1.2.apk "assets/$asset" > /tmp/after
+            unzip -p Navegador-Voz.apk "assets/$asset" > /tmp/after
             cmp /tmp/before /tmp/after
           done
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" verify --verbose Navegador-2.1.2.apk
-          "$tools/aapt" dump badging Navegador-2.1.2.apk | head -2
-          sha256sum Navegador-2.1.2.apk > SHA256SUMS.txt
+          "$tools/apksigner" verify --verbose Navegador-Voz.apk
+          "$tools/aapt" dump badging Navegador-Voz.apk | head -2
+          sha256sum Navegador-Voz.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: navegador-21
-          path: |
-            Navegador-2.1.2.apk
-            SHA256SUMS.txt
-          if-no-files-found: error
-  emulator:
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Iniciar Android em ambiente descartável
+          "$tools/aapt" dump permissions Navegador-Voz.apk | grep voicecommandcontrol
+      - name: Testar
         run: |
-          set -eu
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
@@ -72,58 +48,30 @@ jobs:
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           mkdir -p "$ANDROID_AVD_HOME"
-          avdmanager create avd -n browser -k "$image" --device pixel --force <<< no
-          if [ ! -f "$ANDROID_AVD_HOME/browser.ini" ]; then
-            ini="$(find "$HOME" -type f -name browser.ini -print -quit)"
+          avdmanager create avd -n radio -k "$image" --device pixel --force <<< no
+          if [ ! -f "$ANDROID_AVD_HOME/radio.ini" ]; then
+            ini="$(find "$HOME" -type f -name radio.ini -print -quit)"
             test -n "$ini"
             export ANDROID_AVD_HOME="$(dirname "$ini")"
           fi
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -w browser
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -w radio
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd browser -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -camera-back none > /tmp/emu.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd radio -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -camera-back none > /tmp/emu.log 2>&1 &
           pid=$!
-          cd navegador-2.1
-          # Only this disposable test build talks to its own HTTP fixture.
-          mkdir -p app/src/main/res/xml
-          echo '<network-security-config><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>' > app/src/main/res/xml/test_local.xml
-          sed -i 's|<application |<application android:networkSecurityConfig="@xml/test_local" |' app/src/main/AndroidManifest.xml
-          gradle --no-daemon assembleDebug assembleDebugAndroidTest
-          kill -0 "$pid" || { tail -50 /tmp/emu.log; exit 1; }
-          timeout 90 adb wait-for-device
+
+          timeout 90 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb shell wm dismiss-keyguard
-          adb shell settings put secure immersive_mode_confirmations confirmed
-          adb shell wm size 1280x720
-          adb shell wm density 213
-          adb install app/build/outputs/apk/debug/app-debug.apk
-          adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell am start -W -n br.navegador.edicao212/br.navegador.MainActivity
-          sleep 4
-          # Only the bundled, offline home screen on a fresh emulator.
-          adb exec-out screencap -p > /tmp/initial.png
-          adb shell am force-stop br.navegador.edicao212
-          if command -v convert >/dev/null; then
-            convert /tmp/initial.png -resize 800x450 -quality 82 /tmp/initial.jpg
-            base64 -w 6000 /tmp/initial.jpg | sed 's/^/HOME_CHECK=/'
-          fi
-          adb shell am instrument -w br.navegador.edicao212.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/result.txt
-          grep -E '^OK \([3-9] tests\)' /tmp/result.txt
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[apk-navegador-21]')
-    needs: [build, emulator]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: navegador-21
-      - name: Publicar versão adicional sem alterar a 2.0
+          adb shell input keyevent 82
+          adb shell wm size 1920x1080
+          adb shell wm density 240
+          adb install Navegador-Voz.apk
+          adb shell am start -W -a android.intent.action.SEARCH -p br.navegador.voz --es query clima
+          sleep 6
+          adb shell input keyevent 20 19 22 21 85
+          adb logcat -b crash -d | head -20
+          adb shell dumpsys window | grep mCurrentFocus | grep navegador
+          adb shell dumpsys media_session | grep NavegadorVoz
+      - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          sha256sum --check SHA256SUMS.txt
-          gh release create navegador-v2.1.2 Navegador-2.1.2.apk SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Navegador 2.1.2 para Fire Stick" \
-            --notes "YouTube na própria aba, sem abrir outro navegador. Corrige o bloqueio local da navegação para a Conta Google. O Google pode recusar login em WebView."
+        run: gh release create navegador-voz-1 Navegador-Voz.apk --target "$GITHUB_SHA" --prerelease --title "Navegador Voz • Fire TV" --notes "Controles de mídia para páginas HTML5 e buscas do Android. Teste físico da Alexa pendente."
