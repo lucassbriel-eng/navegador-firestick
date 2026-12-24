@@ -95,6 +95,7 @@ final class FileDownloads implements DownloadListener {
             long id = dm.enqueue(req);
             if (id < 0) throw new IllegalStateException();
             running.add(id);
+            owner.getSharedPreferences("downloads_owned",0).edit().putLong(String.valueOf(id),System.currentTimeMillis()).apply();
             owner.toast("Download iniciado");
             handler.removeCallbacks(check);
             handler.postDelayed(check, 1200);
@@ -124,6 +125,30 @@ final class FileDownloads implements DownloadListener {
             if (!running.isEmpty()) handler.postDelayed(this, 3000);
         }
     };
+
+    static void prune(final Context context) {
+        new Thread(() -> {
+            android.content.SharedPreferences ids=context.getSharedPreferences("downloads_owned",0);
+            DownloadManager dm=(DownloadManager)context.getSystemService(Context.DOWNLOAD_SERVICE);
+            for(String key:ids.getAll().keySet()) {
+                try {
+                    long id=Long.parseLong(key);
+                    try(Cursor rows=dm.query(new DownloadManager.Query().setFilterById(id))){
+                        if(rows==null) continue;
+                        if(rows.moveToFirst()){
+                            int status=rows.getInt(rows.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                            if(status==DownloadManager.STATUS_FAILED){
+                                long last=rows.getLong(rows.getColumnIndexOrThrow(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP));
+                                if(last<=0 || System.currentTimeMillis()-last<7L*86400000) continue;
+                                dm.remove(id);
+                            }else if(status!=DownloadManager.STATUS_SUCCESSFUL) continue;
+                        }
+                    }
+                    ids.edit().remove(key).apply();
+                }catch(RuntimeException ignored){}
+            }
+        },"DownloadsAntigos").start();
+    }
 
     void close() {
         handler.removeCallbacksAndMessages(null);

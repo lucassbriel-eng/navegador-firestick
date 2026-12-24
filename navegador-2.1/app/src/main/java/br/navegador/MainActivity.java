@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         downloads = new FileDownloads(this);
+        FileDownloads.prune(getApplicationContext());
         web.setDownloadListener(downloads);
 
         web.setWebViewClient(new WebViewClient() {
@@ -375,7 +376,9 @@ public class MainActivity extends Activity {
         m.recycle();
     }
 
+    void shortMenu(){ if (blocked != null) abrir(blocked); else go(HOME); }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (Espaco.menu(this,e,web)) return true;
         int k = e.getKeyCode();
         int dx = k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : k == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
         int dy = k == KeyEvent.KEYCODE_DPAD_UP ? -1 : k == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
@@ -391,14 +394,26 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    private final Runnable audit = new Runnable(){
+        public void run(){
+            if(web==null || isDestroyed()) return;
+            Espaco.check(MainActivity.this,false,web);
+            web.postDelayed(this,600000);
+        }
+    };
+    @Override protected void onStop(){
+        super.onStop();
+        if(web!=null) web.clearCache(true);
+    }
     @Override protected void onPause() {
+        if(web!=null) web.removeCallbacks(audit);
         releaseVoice();super.onPause();
         if (web != null) { web.onPause(); CookieManager.getInstance().flush(); }
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (web != null){web.onResume();enableVoice();}
+        if (web != null){web.onResume();enableVoice();web.post(audit);}
     }
 
     @Override public void onBackPressed() {
