@@ -22,14 +22,13 @@ a:focus{outline:none;border-color:white;transform:scale(1.055);z-index:1;box-sha
 a b{font-size:9.6vh;display:flex;align-items:center;justify-content:center;height:11.6vh;margin-bottom:1.65vh;letter-spacing:-.6vh;font-weight:800;line-height:1}
 b svg{height:9.3vh;width:10.7vh}
 a:first-child b svg{height:8.4vh}
-a:nth-child(7) b{font-size:6.3vh;letter-spacing:-.35vh}
-a:nth-child(8) b{font-family:Georgia,serif;font-weight:400}
+a:nth-child(6),a:nth-child(7){font-size:2.95vh;white-space:nowrap}
 footer{border-top:1px solid #ffffff21;margin-top:4.7vh;padding-top:2.5vh;justify-content:center;color:#cbdaef;font-size:2.55vh}
 kbd{color:white;background:#ffffff12;font:600 2.2vh Roboto,Arial,sans-serif;padding:.55vh 1vh;border:1px solid #ffffff52;border-radius:.75vh;margin-right:1.45vh}
 @media (max-aspect-ratio:6/5){
 main{max-width:92vw}#g{grid-gap:1.4vw}a{font-size:3.4vw;height:24vw;border-radius:2.8vw;border-width:.5vw}
 a b{font-size:9vw;height:12vw;letter-spacing:-.5vw;margin-bottom:1vw}b svg,a:first-child b svg{width:10vw;height:9vw}
-a:nth-child(7) b{font-size:6vw}#h{font-size:11vw;letter-spacing:-.5vw}#d{font-size:3.4vw}.status,footer{font-size:2.8vw}.status svg{width:3vw}kbd{font-size:2.3vw;margin-right:1.3vw}
+a:nth-child(6),a:nth-child(7){font-size:2.65vw}#h{font-size:11vw;letter-spacing:-.5vw}#d{font-size:3.4vw}.status,footer{font-size:2.8vw}.status svg{width:3vw}kbd{font-size:2.3vw;margin-right:1.3vw}
 a:focus{box-shadow:0 0 0 .3vw #88ccfe}
 }
 </style>
@@ -49,16 +48,18 @@ const icons=[
 'G',
 '<svg viewBox="0 0 72 60"><rect x="1" y="6" width="70" height="48" rx="13" fill="white"/><path d="M30 18v24L50 30z" fill="#dc152d"/></svg>',
 '<svg viewBox="0 0 60 60" fill="white"><path fill-rule="evenodd" d="M11 4H55V36L42 49H31L22 57H15V49H5V15ZM15 9V39H24V47L32 39H42L50 31V9Z"/><path d="M25 16h5v14h-5zm12 0h5v14h-5z"/></svg>',
-'g1','ge','UOL','W'];
+'<svg viewBox="0 0 64 60" fill="white"><path fill-rule="evenodd" d="M2 6h60v48H2zM22 15v30l24-15zM6 10h6v7H6zm0 11h6v7H6zm0 11h6v7H6zm0 11h6v7H6zM52 10h6v7h-6zm0 11h6v7h-6zm0 11h6v7h-6zm0 11h6v7h-6z"/></svg>',
+'M¹','M²',
+'<svg viewBox="0 0 60 60" fill="white"><circle cx="30" cy="30" r="27"/><path fill="#08713e" d="M30 18 42 27 37 41H23L18 27Z M19 7 30 3 41 7 30 11Z M5 20 12 29 8 40 3 31Z M55 20 48 29 52 40 57 31Z M13 48 24 47 30 57Z M47 48 36 47 30 57Z"/></svg>'];
 const S=[
 ['Pesquisar','app://buscar','#187eb2','#0d547c'],
 ['Google','https://www.google.com','#3776d8','#214ca0'],
 ['YouTube','https://www.youtube.com','#e92036','#ae0b24'],
 ['Twitch','https://www.twitch.tv','#8c53ec','#5425aa'],
-['g1','https://g1.globo.com','#d1392d','#931813'],
-['ge','https://ge.globo.com','#0c9865','#05603d'],
-['UOL','https://www.uol.com.br','#de7713','#a23d12'],
-['Wikipédia','https://pt.wikipedia.org','#63758d','#364458']];
+['PobreFlix','https://www.pobreflixtv.support','#d1392d','#931813'],
+['Multicanais HD','https://multicanaishd.solutions','#197ad4','#082862'],
+['Multicanais IM','https://multicanais.im','#b452bc','#632583'],
+['FuteMAX','https://futemax.consulting','#0c9865','#05603d']];
 const grid=document.getElementById('g');
 grid.innerHTML=S.map(([n,u,c,v],i)=>'<a href="'+u+'" style="--light:'+c+';--dark:'+v+'"><b aria-hidden="true">'+icons[i]+'</b>'+n+'</a>').join('');
 const a=grid.children;let f=0;a[0].focus();
