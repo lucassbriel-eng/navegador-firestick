@@ -47,7 +47,12 @@ public class MainActivity extends Activity {
         } catch (IOException e) { toast("Proteção não carregou"); }
 
         root = new FrameLayout(this);
-        web = new WebView(this);
+        web = new WebView(this) {
+            @Override protected void onWindowVisibilityChanged(int visibility) {
+                if (visibility != View.VISIBLE && (playing || checking) && eligible(getUrl())) return;
+                super.onWindowVisibilityChanged(visibility);
+            }
+        };
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setProgressTintList(ColorStateList.valueOf(0xFF4FC3F7));
         cursor = new View(this);
@@ -109,6 +114,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap f) {
+                if (!eligible(url)) setPlaying(false);
                 blocked = null;
                 cursor.setVisibility(url.startsWith("file:") ? View.GONE : View.VISIBLE);
                 move(0, 0, 0);
@@ -247,6 +253,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (downloads != null) downloads.close();
         if (popup != null) { popup.destroy(); popup = null; }
+        setPlaying(false);
         releaseVoice();super.onDestroy();
     }
 
@@ -270,6 +277,34 @@ public class MainActivity extends Activity {
 
     boolean home() { return HOME.equals(web.getUrl()); }
     void go(String url) { trusted = true; web.loadUrl(url); }
+    private boolean playing, checking, away, pausedWeb, service;
+    private static boolean eligible(String url) {
+        return youtubePage(url) && !accountPage(Uri.parse(url));
+    }
+    private void setPlaying(boolean active) {
+        playing = active;
+        if (active && !service && voz != null && !isFinishing()) {
+            android.content.Intent i = new android.content.Intent(this, PlaybackService.class)
+                .putExtra("session", voz.getSessionToken());
+            try {
+                // The activity is visible when playback normally starts.
+                service = startService(i) != null;
+            } catch (IllegalStateException e) {
+                android.util.Log.w("VozMobile", "Serviço indisponível em segundo plano", e);
+            }
+        } else if (!active && service) {
+            stopService(new android.content.Intent(this, PlaybackService.class));
+            service = false;
+        }
+        if (away && !active && !checking) pauseBrowser();
+    }
+    private void pauseBrowser() {
+        releaseVoice();
+        if (web != null && !pausedWeb) {
+            pausedWeb = true;
+            web.onPause();
+        }
+    }
     private android.media.session.MediaSession voz;
     private final Handler voiceHandler=new Handler(Looper.getMainLooper());
     private final String media="(()=>{const m=Array.from(document.querySelectorAll('video,audio'));return m.find(x=>!x.paused&&!x.ended)||m.find(x=>x.currentTime>0)||m[0]})()";
@@ -298,15 +333,17 @@ public class MainActivity extends Activity {
             final android.media.session.MediaSession owner=voz;
             if(owner==null||web==null)return;
             web.evaluateJavascript("(()=>{const v="+media+";return v&&!v.ended?[(v.paused?2:3),Math.round((v.currentTime||0)*1000),Number.isFinite(v.duration)?Math.round(v.duration*1000):-1,v.playbackRate]:null})()",raw->{
-                if(voz!=owner)return;
+                if(voz!=owner || web==null)return;
+                checking=false;
                 try{
-                    if(raw==null||raw.equals("null")){owner.setActive(false);return;}
+                    if(raw==null||raw.equals("null")){owner.setActive(false);setPlaying(false);return;}
                     org.json.JSONArray a=new org.json.JSONArray(raw);
                     int st=a.getInt(0);long duration=a.getLong(2);
-                    if(st==2&&!owner.isActive())return;
+                    if(st==2&&!owner.isActive()){setPlaying(false);return;}
                     owner.setPlaybackState(new android.media.session.PlaybackState.Builder().setActions(519L|(duration>0?328L:0L)).setState(st,a.getLong(1),st==3?(float)a.getDouble(3):0f).build());
                     if(!owner.isActive())owner.setActive(true);
-                }catch(Exception e){owner.setActive(false);}
+                    setPlaying(st==3 && eligible(web.getUrl()));
+                }catch(Exception e){owner.setActive(false);setPlaying(false);}
             });
             voiceHandler.postDelayed(this,900);
         }
@@ -403,16 +440,23 @@ public class MainActivity extends Activity {
     };
     @Override protected void onStop(){
         super.onStop();
-        if(web!=null) web.clearCache(true);
+        if(web!=null && !playing && !checking) web.clearCache(true);
     }
     @Override protected void onPause() {
         if(web!=null) web.removeCallbacks(audit);
-        releaseVoice();super.onPause();
-        if (web != null) { web.onPause(); CookieManager.getInstance().flush(); }
+        away = true;
+        checking = !isFinishing() && web != null && voz != null && eligible(web.getUrl());
+        if (checking) {
+            voiceHandler.removeCallbacks(probe);
+            probe.run();
+        } else setPlaying(false);
+        super.onPause();
+        if (web != null) CookieManager.getInstance().flush();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        away = checking = pausedWeb = false;
         if (web != null){web.onResume();enableVoice();web.post(audit);}
     }
 
