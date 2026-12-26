@@ -2,7 +2,7 @@ name: Navegador Voz 2.3
 on:
   push:
     branches: [tv-voz-2.3]
-    paths-ignore: ['Fire-TV/**', 'README.md']
+    paths-ignore: ['Fire-TV/**', 'README.md', '.github/workflows/catalogo-tv.yml']
 permissions:
   contents: read
 jobs:

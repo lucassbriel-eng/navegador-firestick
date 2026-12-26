@@ -1,0 +1,39 @@
+name: Atualizar pasta do Fire TV
+on:
+  push:
+    branches: [tv-voz-2.3]
+    paths: ['.github/workflows/catalogo-tv.yml']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Verificar versões e organizar downloads
+        run: |
+          set -euo pipefail
+          cd Fire-TV
+          sha256sum -c SHA256SUMS.txt
+          if [ -f Radio-Voz-450.apk ] && [ -f YouTube-Sala-450.apk ]; then
+            mkdir -p Anteriores
+            git mv Radio-Voz-450.apk YouTube-Sala-450.apk ORIGEM.txt LICENSE-SmartTube.txt Anteriores/
+            (cd Anteriores && sha256sum *.apk > SHA256SUMS.txt)
+          fi
+          echo '8f173372af6bc7853850f0c7238cc2d74b07218e12a2fb22477fbc9c4c4d14d8  Navegador-Voz-2.3.apk' | sha256sum -c -
+          curl -fLsS --retry 3 https://github.com/lucassbriel-eng/FluxoVideo/releases/download/radio-voz-2.1/Radio-Voz-TV-2.1.apk -o Radio-Voz-TV-2.1.apk
+          for f in YouTube-Sala-3.apk LICENSE-SmartTube.txt ORIGEM.txt; do
+            curl -fLsS --retry 3 "https://github.com/lucassbriel-eng/Audiolivre/releases/download/youtube-sala-3/$f" -o "$f"
+          done
+          echo '1192ebe0cd4ba74bca9161328b85035e447fce165208435792ab66b8c47f1332  Radio-Voz-TV-2.1.apk' | sha256sum -c -
+          echo '5867c392cd400016b1ddb5e8581bf8ee4734b859cb6d7bf8d9ee5847da794324  YouTube-Sala-3.apk' | sha256sum -c -
+          echo '8e3cfc52890feae676fa35c38bf939d9d386a341d7c21a323937b5a9f87dc70d  LICENSE-SmartTube.txt' | sha256sum -c -
+          echo '93c13f1f9a8108b20808354c21c427a55347462d4c4ad4e07ff175af9f371de1  ORIGEM.txt' | sha256sum -c -
+          sha256sum *.apk > SHA256SUMS.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- *.apk *.txt Anteriores
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Agrupar Rádio Voz 2.1, YouTube Sala 3 e Navegador Voz 2.3 [skip ci]"
+          git push origin HEAD:refs/heads/tv-voz-2.3
