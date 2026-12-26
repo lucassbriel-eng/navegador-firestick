@@ -1,4 +1,4 @@
-Áudio Livre Voz 32.99 — adaptação independente de SmartTube (MIT).
+YouTube Sala 3 • 32.99 — adaptação independente de SmartTube (MIT).
 Fonte: https://github.com/yuliskov/SmartTube/tree/c056940aa7074b767f610992f6b4c1b0c6f49c24
 Build experimental, assinatura debug temporária. Não é o YouTube oficial.
 Timer nativo: seis horas sem interação; ajuste no menu do player.
