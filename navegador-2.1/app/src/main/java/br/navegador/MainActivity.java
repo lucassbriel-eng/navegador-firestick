@@ -27,7 +27,17 @@ public class MainActivity extends Activity {
     FrameLayout root; WebView web; View cursor, full; ProgressBar bar;
     WebChromeClient.CustomViewCallback fullCb;
     String blocked, protecao = "";
-    boolean trusted;
+    boolean trusted,privateMode,clearAfterLoad;
+    Controls controls;
+    String profile;
+    void cleanupProfiles(){
+        try{
+            if(!androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.MULTI_PROFILE))return;
+            androidx.webkit.ProfileStore ps=androidx.webkit.ProfileStore.getInstance();
+            for(String name:ps.getAllProfileNames())if(name.startsWith("voz-private-"))
+                try{ps.deleteProfile(name);}catch(RuntimeException ignored){}
+        }catch(RuntimeException|LinkageError ignored){}
+    }
     FileDownloads downloads;
     WebView popup;
     float x = 300, y = 200, dp;
@@ -35,19 +45,31 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        privateMode=this instanceof PrivateActivity;
+        controls=new Controls(this);
+        if(privateMode)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dp = getResources().getDisplayMetrics().density;
         new Thread(() -> {
             for (String f : new String[]{"bloqueados.txt", "lista.txt"})
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open(f)))) {
                     for (String l; (l = r.readLine()) != null; ) ads.add(l.trim());
                 } catch (IOException e) { runOnUiThread(() -> toast("Lista de bloqueio não carregou")); }
+            runOnUiThread(controls::loaded);
         }).start();
         try (InputStream in = getAssets().open("protecao.js")) {
             protecao = new Scanner(in, "UTF-8").useDelimiter("\\A").next();
         } catch (IOException e) { toast("Proteção não carregou"); }
 
         root = new FrameLayout(this);
+        cleanupProfiles();
         web = new WebView(this);
+        if(privateMode){
+            try{
+                if(!androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.MULTI_PROFILE))throw new IllegalStateException();
+                profile="voz-private-"+UUID.randomUUID();
+                androidx.webkit.WebViewCompat.setProfile(web,profile);
+            }catch(RuntimeException|LinkageError ex){toast("Este WebView não oferece perfis privados. Sessão cancelada.");finish();return;}
+        }
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setProgressTintList(ColorStateList.valueOf(0xFF4FC3F7));
         cursor = new View(this);
@@ -62,7 +84,12 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         WebSettings s = web.getSettings();
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptEnabled(true);
+        if(privateMode)s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setTextZoom(controls.prefs.getInt("zoom",100));
         s.setDomStorageEnabled(true);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
@@ -70,10 +97,10 @@ public class MainActivity extends Activity {
         // Parecer um Chrome comum reduz os pedidos de confirmação de robô
         s.setUserAgentString(s.getUserAgentString().replace("; wv", "").replaceFirst("Version/\\S+ ", ""));
         CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web,!privateMode&&controls.prefs.getBoolean("third",false));
         downloads = new FileDownloads(this);
         FileDownloads.prune(getApplicationContext());
-        web.setDownloadListener(downloads);
+        if(!privateMode)web.setDownloadListener(downloads);else web.setDownloadListener((u,ua,d,m,l)->toast("Downloads desativados no modo privado"));
 
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -91,7 +118,8 @@ public class MainActivity extends Activity {
                     } else if (home()) ask();
                     return true;
                 }
-                if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return true;
+                if (!isWeb(u)) return true;
+                if(!controls.ready&&r.isForMainFrame()){controls.waiting=u.toString();return true;}
                 if (r.isForMainFrame() && youtubePage(v.getUrl()) && accountPage(u)) return false;
                 if (isAd(u)) { total.incrementAndGet(); toast("Anúncio bloqueado"); return true; }
                 if (!r.isForMainFrame()) return false;
@@ -100,10 +128,16 @@ public class MainActivity extends Activity {
                     return false;
                 }
                 String from = site(Uri.parse(String.valueOf(v.getUrl())).getHost());
-                if (home() || googlePage(v.getUrl()) || from.startsWith("google.")) { trusted = true; return false; }
+                if (home() || (googlePage(v.getUrl()) && r.hasGesture())) { trusted = true; return false; }
                 // "trusted" só vale para redirecionamento do servidor, não para script da página
-                if (from.equals(site(u.getHost())) || (trusted && r.isRedirect())
+                if (from.equals(site(u.getHost())) || (trusted && r.isRedirect() && googlePage(v.getUrl()))
                         || CAPTCHA.matcher(String.valueOf(u.getHost())).find()) return false;
+                if(r.hasGesture()&&!r.isRedirect()&&"https".equalsIgnoreCase(u.getScheme())){
+                    new AlertDialog.Builder(MainActivity.this).setTitle("Abrir link externo?")
+                        .setMessage(u.getHost()).setNegativeButton("Cancelar",null)
+                        .setPositiveButton("Abrir",(dialog,index)->go(u.toString())).show();
+                    return true;
+                }
                 blocked = u.toString();
                 toast("Redirecionamento bloqueado: " + u.getHost() + " (☰ para abrir)");
                 return true;
@@ -112,13 +146,15 @@ public class MainActivity extends Activity {
                 blocked = null;
                 cursor.setVisibility(url.startsWith("file:") ? View.GONE : View.VISIBLE);
                 move(0, 0, 0);
-                if (!accountPage(Uri.parse(url))) js(protecao);
+                if (!home()&&!accountPage(Uri.parse(url))) js(protecao);
             }
-            @Override public void onPageCommitVisible(WebView v, String url) { if (!accountPage(Uri.parse(url))) js(protecao); }
+            @Override public void onPageCommitVisible(WebView v, String url) { if (!home()&&!accountPage(Uri.parse(url))) js(protecao); }
             @Override public void onPageFinished(WebView v, String url) {
                 trusted = false;
-                if (!accountPage(Uri.parse(url))) js(protecao);
-                if (home()) js("st(" + total.get() + ")");
+                if (!home()&&!accountPage(Uri.parse(url))) js(protecao);
+                if(clearAfterLoad){v.clearHistory();clearAfterLoad=false;}
+                if (home()) {js("st(" + total.get() + ")");controls.home();}
+                else controls.remember(url);
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 root.removeView(v); v.destroy(); web = null; recreate();
@@ -247,7 +283,10 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (downloads != null) downloads.close();
         if (popup != null) { popup.destroy(); popup = null; }
-        releaseVoice();super.onDestroy();
+        releaseVoice();
+        if(web!=null){web.removeCallbacks(audit);if(web.getParent()==root)root.removeView(web);web.destroy();web=null;}
+        if(profile!=null)try{androidx.webkit.ProfileStore.getInstance().deleteProfile(profile);}catch(RuntimeException|LinkageError ignored){}
+        super.onDestroy();
     }
 
     boolean isAd(Uri u) {
@@ -263,13 +302,18 @@ public class MainActivity extends Activity {
 
     static String site(String h) {
         if (h == null) return "";
-        String[] p = h.split("\\.");
-        int n = p.length > 2 && h.matches(".*\\.(com|net|org|gov|edu)\\.[a-z]{2}$") ? 3 : 2;
-        return android.text.TextUtils.join(".", Arrays.copyOfRange(p, Math.max(0, p.length - n), p.length));
+        return h.toLowerCase(Locale.ROOT).replaceFirst("^www[.]","").replaceFirst("[.]$","");
     }
 
     boolean home() { return HOME.equals(web.getUrl()); }
-    void go(String url) { trusted = true; web.loadUrl(url); }
+    void go(String url) {
+        if(web==null)return;
+        if(!HOME.equals(url)){
+            if(!controls.ready){controls.waiting=url;return;}
+            if(!controls.valid(url)){toast("Endereço inválido ou bloqueado");return;}
+        }
+        trusted=true;web.loadUrl(url);
+    }
     private android.media.session.MediaSession voz;
     private final Handler voiceHandler=new Handler(Looper.getMainLooper());
     private final String media="(()=>{const m=Array.from(document.querySelectorAll('video,audio'));return m.find(x=>!x.paused&&!x.ended)||m.find(x=>x.currentTime>0)||m[0]})()";
@@ -308,7 +352,7 @@ public class MainActivity extends Activity {
                     if(!owner.isActive())owner.setActive(true);
                 }catch(Exception e){owner.setActive(false);}
             });
-            voiceHandler.postDelayed(this,900);
+            voiceHandler.postDelayed(this,owner.isActive()?1000:2500);
         }
     };
     private boolean voiceSearch(android.content.Intent i){
@@ -321,10 +365,8 @@ public class MainActivity extends Activity {
     void js(String code) { web.evaluateJavascript(code, null); }
     void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_SHORT).show(); }
 
-    // Endereço digitado ou liberado pelo usuário passa pela lista (apostas continuam bloqueadas)
+    // Links manuais também respeitam os filtros.
     void abrir(String url) {
-        String h = Uri.parse(url).getHost();
-        if (h != null) livres.add(h.toLowerCase(Locale.ROOT));
         go(url);
     }
 
@@ -337,7 +379,7 @@ public class MainActivity extends Activity {
             String t = e.getText().toString().trim();
             if (t.isEmpty()) return true;
             d.dismiss();
-            if (t.startsWith("http")) abrir(t);
+            if (t.startsWith("https://")||t.startsWith("http://")) abrir(t);
             else if (t.contains(".") && !t.contains(" ")) abrir("https://" + t);
             else go("https://www.google.com/search?q=" + Uri.encode(t));
             return true;
@@ -348,7 +390,7 @@ public class MainActivity extends Activity {
 
     void move(int dx, int dy, int repeat) {
         if (root.getWidth() == 0) return;
-        float step = (10 + Math.min(repeat, 15) * 2) * dp;
+        float step = (10 + Math.min(repeat, 15) * 2) * dp * controls.prefs.getInt("speed",100)/100f;
         float maxX = root.getWidth() - 18 * dp, maxY = root.getHeight() - 18 * dp;
         float nx = x + dx * step, ny = y + dy * step;
         if (ny < 0 || ny > maxY) web.scrollBy(0, (int) (dy * Math.min(step * 4, ny < 0 ? web.getScrollY() : step * 4)));
@@ -376,7 +418,13 @@ public class MainActivity extends Activity {
         m.recycle();
     }
 
-    void shortMenu(){ if (blocked != null) abrir(blocked); else go(HOME); }
+    void shortMenu(){
+        if(blocked==null){controls.menu();return;}
+        String dest=blocked;blocked=null;
+        new AlertDialog.Builder(this).setTitle("Redirecionamento retido").setMessage(Uri.parse(dest).getHost())
+            .setNeutralButton("Menu",(d,i)->controls.menu()).setNegativeButton("Cancelar",null)
+            .setPositiveButton("Abrir",(d,i)->go(dest)).show();
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (Espaco.menu(this,e,web)) return true;
         int k = e.getKeyCode();
@@ -403,7 +451,7 @@ public class MainActivity extends Activity {
     };
     @Override protected void onStop(){
         super.onStop();
-        if(web!=null) web.clearCache(true);
+        if(web!=null&&!privateMode)Espaco.check(this,false,web);
     }
     @Override protected void onPause() {
         if(web!=null) web.removeCallbacks(audit);
@@ -413,12 +461,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (web != null){web.onResume();enableVoice();web.post(audit);}
+        if (web != null&&!isFinishing()){web.onResume();enableVoice();if(!privateMode)web.post(audit);}
     }
 
     @Override public void onBackPressed() {
         if (full != null) { root.removeView(full); full = null; fullCb.onCustomViewHidden(); }
-        else if (web.canGoBack()) web.goBack();
+        else if (web!=null&&web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
 }
+

@@ -130,4 +130,22 @@ public class BrowserTest {
             fail("Download timeout");
         }
     }
+
+    @Test public void privacyAndHistory(){
+        try(ActivityScenario<MainActivity> act=ActivityScenario.launch(MainActivity.class)){
+            act.onActivity(a->{
+                assertFalse(android.webkit.CookieManager.getInstance().acceptThirdPartyCookies(a.web));
+                assertFalse(a.web.getSettings().getAllowFileAccess());
+                assertFalse(a.web.getSettings().getAllowContentAccess());
+                assertFalse(a.controls.valid("javascript:void(0)"));
+                assertFalse(a.controls.saveable("https://accounts.google.com/login"));
+                a.controls.remember("https://example.org/article?x=2");
+                assertFalse(a.controls.prefs.contains("recent"));
+                a.controls.prefs.edit().putBoolean("history",true).apply();
+                a.controls.remember("https://example.org/article?x=2#test");
+                assertEquals("https://example.org/article",a.controls.prefs.getString("recent",""));
+                a.controls.prefs.edit().clear().apply();
+            });
+        }
+    }
 }

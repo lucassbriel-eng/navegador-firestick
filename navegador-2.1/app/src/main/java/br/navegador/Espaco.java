@@ -18,12 +18,7 @@ public final class Espaco {
             if(e.getRepeatCount()==0) held=e.getEventTime();
             if(e.getRepeatCount()==1 && held>=0){
                 held=-2;
-                new AlertDialog.Builder(a).setTitle("Armazenamento")
-                    .setMessage("Meta deste app de "+META+" MB. Limpar o cache agora? Seus dados pessoais serão mantidos.")
-                    .setNegativeButton("Cancelar",null)
-                    .setPositiveButton("Limpar",new android.content.DialogInterface.OnClickListener(){
-                        public void onClick(android.content.DialogInterface d,int which){ check(a,true ,web); }
-                    }).show();
+                if(((MainActivity)a).privateMode)((MainActivity)a).controls.menu();else dialog(a,web);
             }
             return true;
         }
@@ -31,6 +26,14 @@ public final class Espaco {
         held=-1;
         ((MainActivity)a).shortMenu();
         return true;
+    }
+    static void dialog(final Activity a,final android.webkit.WebView web){
+                new AlertDialog.Builder(a).setTitle("Armazenamento")
+                    .setMessage("Meta deste app de "+META+" MB. Limpar o cache agora? Seus dados pessoais serão mantidos.")
+                    .setNegativeButton("Cancelar",null)
+                    .setPositiveButton("Limpar",new android.content.DialogInterface.OnClickListener(){
+                        public void onClick(android.content.DialogInterface d,int which){ check(a,true ,web); }
+                    }).show();
     }
     private static long bytes(File f){
         if(!f.isDirectory()) return f.length();

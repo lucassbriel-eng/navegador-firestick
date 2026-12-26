@@ -3,7 +3,7 @@
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
   <uses-permission android:name="com.amazon.permission.media.session.voicecommandcontrol"/>
-  <application android:label="Navegador Voz" android:icon="@drawable/icone" android:banner="@drawable/icone"
+  <application android:allowBackup="false" android:label="Navegador Voz 2.3" android:icon="@drawable/icone" android:banner="@drawable/icone"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
     <activity android:launchMode="singleTop" android:name=".MainActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation">
@@ -13,5 +13,6 @@
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
       </intent-filter>
     <intent-filter><action android:name="android.intent.action.SEARCH"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
-  </application>
+  <activity android:name=".PrivateActivity" android:exported="false" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation"/> </application>
 </manifest>
+

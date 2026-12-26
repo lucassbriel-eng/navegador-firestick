@@ -40,7 +40,7 @@ a:focus{box-shadow:0 0 0 .3vw #88ccfe}
 <span id="q">0 bloqueios nesta sessão</span></div></div>
 </header>
 <nav id="g" aria-label="Atalhos"></nav>
-<footer><kbd>☰ &nbsp; MENU</kbd> Abrir o link bloqueado ou voltar ao início</footer>
+<footer><kbd>☰ &nbsp; MENU</kbd> Opções e favoritos • Segure para limpar o cache</footer>
 </main>
 <script>
 const icons=[
@@ -63,9 +63,11 @@ const S=[
 const grid=document.getElementById('g');
 grid.innerHTML=S.map(([n,u,c,v],i)=>'<a href="'+u+'" style="--light:'+c+';--dark:'+v+'"><b aria-hidden="true">'+icons[i]+'</b>'+n+'</a>').join('');
 const a=grid.children;let f=0;a[0].focus();
+function custom(i,name,url){let item=a[i];item.href=url;item.textContent='';let badge=document.createElement('b');badge.textContent=name.charAt(0).toUpperCase();item.appendChild(badge);item.appendChild(document.createTextNode(name))}
 function mv(x){if(a[f+x])f+=x;a[f].focus()}
 function st(v){document.getElementById('q').textContent=v+(v==1?' bloqueio':' bloqueios')+' nesta sessão'}
 function ok(){a[f].click()}
 function t(){const n=new Date();document.getElementById('h').textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});document.getElementById('d').textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
-t();setInterval(t,1000);
+t();setInterval(t,30000);
 </script></html>
+

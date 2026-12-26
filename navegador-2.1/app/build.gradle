@@ -2,13 +2,13 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'br.navegador'
-    compileSdk 34
+    compileSdk 35
     defaultConfig {
-        applicationId 'br.navegador.voz'
+        applicationId 'br.navegador.voz.beta23'
         minSdk 24
         targetSdk 34
-        versionCode 222
-        versionName '2.2.2'
+        versionCode 230
+        versionName '2.3.0-beta'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/filters'))
@@ -25,7 +25,9 @@ def filters = tasks.register('originalFilters', Sync) {
 }
 preBuild.dependsOn filters
 dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test:core:1.6.1'
 }
+

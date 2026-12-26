@@ -1,0 +1,120 @@
+name: Navegador Voz 2.3
+on:
+  push:
+    branches: [tv-voz-2.3]
+    paths-ignore: ['Fire-TV/**', 'README.md']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compilar e conferir as listas e scripts de proteção
+        run: |
+          cd navegador-2.1
+          gradle --no-daemon assembleDebug assembleDebugAndroidTest
+          cp app/build/outputs/apk/debug/app-debug.apk ../Navegador-Voz-2.3.apk
+          cd ..
+          for asset in lista.txt bloqueados.txt protecao.js; do
+            unzip -p "navegador-firestick (4).zip" "app/src/main/assets/$asset" > /tmp/before
+            unzip -p Navegador-Voz-2.3.apk "assets/$asset" > /tmp/after
+            cmp /tmp/before /tmp/after
+          done
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Navegador-Voz-2.3.apk
+          sha256sum Navegador-Voz-2.3.apk > SHA256SUMS.txt
+      - name: Testar em emulador e controle remoto
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-30;default;x86_64"
+          sdkmanager "$image" "emulator" >/dev/null
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd -n radio -k "$image" --device pixel --force <<< no
+          if [ ! -f "$ANDROID_AVD_HOME/radio.ini" ]; then
+            ini="$(find "$HOME" -type f -name radio.ini -print -quit)"
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -w radio
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd radio -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -camera-back none > /tmp/emu.log 2>&1 &
+          pid=$!
+
+          timeout 90 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell wm size 1920x1080
+          adb shell wm density 240
+          adb install Navegador-Voz-2.3.apk
+          adb install navegador-2.1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          pkg=br.navegador.voz.beta23
+          adb shell am instrument -w -e class 'br.navegador.BrowserTest#youtubeLoginDestination,br.navegador.BrowserTest#validatesHostsAndFiles,br.navegador.BrowserTest#privacyAndHistory' "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee /tmp/test.log
+          grep -F 'OK (3 tests)' /tmp/test.log
+          adb shell am start -W -n "$pkg/br.navegador.MainActivity"
+          sleep 6
+          adb logcat -b crash -d | head -30
+          adb shell dumpsys window | grep mCurrentFocus | grep navegador
+          adb shell input keyevent 20 19 22 21 82
+          sleep 2
+          adb shell uiautomator dump /sdcard/menu.xml
+          adb exec-out cat /sdcard/menu.xml | grep -o 'Favoritos'
+          adb shell input keyevent 4
+          adb shell input keyevent --longpress 82
+          sleep 2
+          adb shell uiautomator dump /sdcard/storage.xml
+          adb exec-out cat /sdcard/storage.xml | grep -o 'Armazenamento'
+          adb shell input keyevent 4
+          adb shell am start -W -a android.intent.action.SEARCH -p "$pkg" --es query clima
+          sleep 2
+          adb shell dumpsys media_session | grep NavegadorVoz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Voz
+          path: |
+            Navegador-Voz-2.3.apk
+            SHA256SUMS.txt
+  publicar:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Voz
+          path: Fire-TV
+      - name: Publicar APK e organizar pasta de TV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd Fire-TV
+          sha256sum -c SHA256SUMS.txt
+          gh release create navegador-voz-23 Navegador-Voz-2.3.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Navegador Voz 2.3 beta • Fire TV" --notes "Instala em paralelo, assinatura de teste. Atalhos, abas, histórico opcional, leitura, controles de privacidade e armazenamento. Alexa em Fire TV físico pendente."
+          curl -fLsS --retry 3 https://github.com/lucassbriel-eng/FluxoVideo/releases/download/radio-voz-450/Radio-Voz-450.apk -o Radio-Voz-450.apk
+          for f in YouTube-Sala-450.apk LICENSE-SmartTube.txt ORIGEM.txt; do
+            curl -fLsS --retry 3 "https://github.com/lucassbriel-eng/Audiolivre/releases/download/youtube-sala-450/$f" -o "$f"
+          done
+          echo '62364c50c6ad30a017f4d6efd11d28112bc4fbf704f25d87fe4f8fe3fc94bdaa  Radio-Voz-450.apk' | sha256sum -c -
+          echo '9804a0871e91da29f95c6ca5a01da8e99b581c57dee131ff65e6cbf2806dc8cd  YouTube-Sala-450.apk' | sha256sum -c -
+          sha256sum *.apk > SHA256SUMS.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- *.apk *.txt
+          git commit -m "Agrupar APKs verificados do Fire TV [skip ci]"
+          git push origin HEAD:refs/heads/tv-voz-2.3
